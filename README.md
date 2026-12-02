@@ -159,10 +159,7 @@ https://akmaldwim24.github.io/FinPlan/
 - [x] Persistent Local Storage
 - [x] First-Time Onboarding
 - [x] GitHub Pages Deployment
-- [ ] Dark Mode and Appearance Preferences
-- [ ] Export Financial Data as JSON
-- [ ] Import and Restore Financial Backups
-- [ ] Reset Financial Data with Confirmation
+
 
 ## Feedback
 
