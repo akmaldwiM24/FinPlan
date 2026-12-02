@@ -1,0 +1,94 @@
+
+import type { Goal } from '../types/goal'
+
+export function calculateGoal(goal: Goal) {
+  const remainingAmount = Math.max(
+    0,
+    goal.targetAmount - goal.savedAmount
+  )
+
+  const progress =
+    goal.targetAmount > 0
+      ? Math.min(
+          100,
+          (goal.savedAmount / goal.targetAmount) * 100
+        )
+      : 0
+
+  const isCompleted =
+    goal.targetAmount > 0 && remainingAmount === 0
+
+  const estimatedMonths = isCompleted
+    ? 0
+    : goal.monthlyAllocation > 0
+      ? Math.ceil(
+          remainingAmount / goal.monthlyAllocation
+        )
+      : null
+
+  return {
+    remainingAmount,
+    progress,
+    isCompleted,
+    estimatedMonths,
+  }
+}
+
+export function calculateTotalAllocation(goals: Goal[]) {
+  return goals
+    .filter((goal) => !calculateGoal(goal).isCompleted)
+    .reduce(
+      (total, goal) => total + goal.monthlyAllocation,
+      0
+    )
+}
+
+export function getEstimatedDate(months: number | null) {
+  if (months === null) return 'Not estimated'
+  if (months === 0) return 'Completed'
+
+  const now = new Date()
+
+  const date = new Date(
+    now.getFullYear(),
+    now.getMonth() + months,
+    1
+  )
+
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+export function getMonthsUntil(targetDate: string) {
+  if (!targetDate) return null
+
+  const [year, month] = targetDate
+    .split('-')
+    .map(Number)
+
+  const now = new Date()
+
+  return (
+    (year - now.getFullYear()) * 12 +
+    (month - 1 - now.getMonth())
+  )
+}
+
+export function calculateRecommendedAllocation(
+  targetAmount: number,
+  savedAmount: number,
+  targetDate: string
+) {
+  const months = getMonthsUntil(targetDate)
+
+  if (months === null || months <= 0) return null
+
+  const remaining = Math.max(
+    0,
+    targetAmount - savedAmount
+  )
+
+  return Math.ceil(remaining / months)
+}
