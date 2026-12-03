@@ -1,0 +1,41 @@
+
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+
+  /* FinPlan Color Palette */
+  --color-navy: #04202E;
+  --color-primary: #0A3C55;
+  --color-secondary: #0F5E83;
+  --color-accent: #1786B4;
+  --color-sky: #4FB3DA;
+  --color-light-blue: #98D5EE;
+  --color-ice: #E1F2FA;
+
+  /* Neutral Colors */
+  --color-background: #F5F9FC;
+  --color-surface: #FFFFFF;
+  --color-muted: #64748B;
+
+  /* Status Colors */
+  --color-success: #16A34A;
+  --color-warning: #F59E0B;
+  --color-danger: #DC2626;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-navy);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}

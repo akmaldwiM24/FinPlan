@@ -77,6 +77,45 @@ export const useFinanceStore = create<FinanceState>()(
                     ],
                 })),
 
+
+            // Add Expenses From Templates
+            addExpenseTemplates: (templates) =>
+                set((state) => {
+                    const existingNames = new Set(
+                        state.expenses.map((expense) =>
+                            expense.name.trim().toLowerCase()
+                        )
+                    )
+
+                    const newExpenses = templates
+                        .filter((template) => {
+                            const name = template.name
+                                .trim()
+                                .toLowerCase()
+
+                            if (existingNames.has(name)) {
+                                return false
+                            }
+
+                            existingNames.add(name)
+
+                            return true
+                        })
+                        .map((template) => ({
+                            ...template,
+                            id: crypto.randomUUID(),
+                            amount: 0,
+                        }))
+
+                    return {
+                        expenses: [
+                            ...state.expenses,
+                            ...newExpenses,
+                        ],
+                    }
+                }),
+
+
             // Update Expense
             updateExpense: (id, updates) =>
                 set((state) => ({

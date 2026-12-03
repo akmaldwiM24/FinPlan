@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -41,6 +42,8 @@ const inputClass =
   'mt-2 w-full rounded-xl border border-ice bg-background px-4 py-4 text-sm font-medium text-navy outline-none transition-colors focus:border-accent'
 
 export default function OnboardingPage() {
+  const { t } = useTranslation()
+
   const {
     monthlyIncome,
     savingsPercentage,
@@ -212,7 +215,7 @@ export default function OnboardingPage() {
                     ? 'text-secondary'
                     : 'text-muted'
                 }`}>
-                  {item.title}
+                  {t(item.title)}
                 </p>
 
               </div>
@@ -248,19 +251,18 @@ export default function OnboardingPage() {
                     <div className="mt-6 text-center">
 
                       <h1 className="text-2xl font-extrabold text-navy">
-                        Welcome to FinPlan!
+                        {t("Welcome to FinPlan!")}
                       </h1>
 
                       <p className="mt-3 text-sm leading-relaxed text-muted">
-                        Let's set up your personal
-                        financial workspace.
+                        {t("Let's set up your personal financial workspace.")}
                       </p>
 
                     </div>
 
                     <label className="mt-8 block text-sm font-semibold text-navy">
 
-                      What should we call you?
+                      {t("What should we call you?")}
 
                       <input
                         type="text"
@@ -269,15 +271,14 @@ export default function OnboardingPage() {
                         onChange={(e) =>
                           setName(e.target.value)
                         }
-                        placeholder="Enter your name"
+                        placeholder={t("Enter your name")}
                         className={inputClass}
                       />
 
                     </label>
 
                     <p className="mt-3 text-xs text-muted">
-                      Optional. You can change your
-                      name later in Settings.
+                      {t("Optional. You can change your name later in Settings.")}
                     </p>
 
                   </>
@@ -290,18 +291,18 @@ export default function OnboardingPage() {
                     <div className="mt-6 text-center">
 
                       <h1 className="text-2xl font-extrabold text-navy">
-                        Set your income
+                        {t("Set your income")}
                       </h1>
 
                       <p className="mt-3 text-sm leading-relaxed text-muted">
-                        How much do you earn every month?
+                        {t("How much do you earn every month?")}
                       </p>
 
                     </div>
 
                     <label className="mt-8 block text-sm font-semibold text-navy">
 
-                      Net Monthly Income (Rp)
+                      {t("Net Monthly Income (Rp)")}
 
                       <input
                         type="number"
@@ -312,7 +313,7 @@ export default function OnboardingPage() {
                         onChange={(e) =>
                           setIncomeInput(e.target.value)
                         }
-                        placeholder="e.g. 4500000"
+                        placeholder={t("e.g. 4500000")}
                         className={inputClass}
                       />
 
@@ -322,7 +323,7 @@ export default function OnboardingPage() {
                       <div className="mt-4 rounded-xl bg-ice p-4">
 
                         <p className="text-xs text-secondary">
-                          Your Monthly Income
+                          {t("Your Monthly Income")}
                         </p>
 
                         <p className="mt-2 text-xl font-extrabold text-primary">
@@ -333,8 +334,7 @@ export default function OnboardingPage() {
                     )}
 
                     <p className="mt-3 text-xs leading-relaxed text-muted">
-                      Enter your monthly take-home
-                      income after deductions.
+                      {t("Enter your monthly take-home income after deductions.")}
                     </p>
 
                   </>
@@ -347,12 +347,11 @@ export default function OnboardingPage() {
                     <div className="mt-6 text-center">
 
                       <h1 className="text-2xl font-extrabold text-navy">
-                        Build your savings plan
+                        {t("Build your savings plan")}
                       </h1>
 
                       <p className="mt-3 text-sm leading-relaxed text-muted">
-                        How much would you like
-                        to save every month?
+                        {t("How much would you like to save every month?")}
                       </p>
 
                     </div>
@@ -361,7 +360,7 @@ export default function OnboardingPage() {
                     <div className="mt-7 rounded-xl bg-background p-4">
 
                       <p className="text-xs text-muted">
-                        Monthly Income
+                        {t("Monthly Income")}
                       </p>
 
                       <p className="mt-1 text-lg font-bold text-navy">
@@ -379,7 +378,7 @@ export default function OnboardingPage() {
                           htmlFor="onboarding-savings"
                           className="text-sm font-semibold text-navy"
                         >
-                          Savings Target
+                          {t("Savings Target")}
                         </label>
 
                         <span className="text-2xl font-extrabold text-primary">
@@ -441,7 +440,7 @@ export default function OnboardingPage() {
                       <div className="rounded-xl bg-ice p-4">
 
                         <p className="text-xs text-secondary">
-                          Monthly Savings
+                          {t("Monthly Savings")}
                         </p>
 
                         <p className="mt-2 break-words text-base font-extrabold text-navy">
@@ -453,7 +452,7 @@ export default function OnboardingPage() {
                       <div className="rounded-xl bg-background p-4">
 
                         <p className="text-xs text-muted">
-                          Living Budget
+                          {t("Living Budget")}
                         </p>
 
                         <p className="mt-2 break-words text-base font-extrabold text-navy">
@@ -479,9 +478,7 @@ export default function OnboardingPage() {
                     </div>
 
                     <p className="mt-4 text-xs leading-relaxed text-muted">
-                      You can adjust your savings
-                      percentage or set an exact savings
-                      amount in Salary Planner later.
+                      {t("You can adjust your savings percentage or set an exact savings amount in Salary Planner later.")}
                     </p>
 
                   </>
@@ -501,7 +498,7 @@ export default function OnboardingPage() {
                   className="flex items-center justify-center gap-2 rounded-xl border border-ice px-4 py-3.5 text-sm font-semibold text-muted hover:bg-background"
                 >
                   <ArrowLeft size={18} />
-                  Back
+                  {t("Back")}
                 </button>
               )}
 
@@ -514,12 +511,12 @@ export default function OnboardingPage() {
 
                 {step === steps.length - 1 ? (
                   <>
-                    Get Started
+                    {t("Get Started")}
                     <CheckCircle size={18} />
                   </>
                 ) : (
                   <>
-                    Continue
+                    {t("Continue")}
                     <ArrowRight size={18} />
                   </>
                 )}
@@ -535,9 +532,7 @@ export default function OnboardingPage() {
             <div className="mt-6 border-t border-ice pt-5 text-center">
 
               <p className="text-xs leading-relaxed text-muted">
-                You already have a saved financial plan.
-                Continue with your existing data if you
-                don't want to change it.
+                {t("You already have a saved financial plan. Continue with your existing data if you don't want to change it.")}
               </p>
 
               <button
@@ -545,14 +540,14 @@ export default function OnboardingPage() {
                 onClick={completeOnboarding}
                 className="mt-3 text-xs font-bold text-secondary hover:text-accent"
               >
-                Continue with existing plan
+                {t("Continue with existing plan")}
               </button>
 
             </div>
           )}
 
           <p className="mt-6 text-center text-xs text-muted">
-            Step {step + 1} of {steps.length}
+            {t("Step")}{' '} {step + 1} {' '}{t("of")}{' '} {steps.length}
           </p>
 
         </div>
@@ -562,7 +557,7 @@ export default function OnboardingPage() {
 
           <ShieldCheck size={16} />
 
-          Your data is stored locally in your browser.
+          {t("Your data is stored locally in your browser.")}
 
         </div>
 

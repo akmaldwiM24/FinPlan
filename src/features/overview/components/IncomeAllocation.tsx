@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import {
   PieChart,
@@ -13,6 +14,8 @@ import { useFinanceStore } from '../../../stores/useFinanceStore'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 export default function IncomeAllocation() {
+  const { t } = useTranslation()
+
   const { monthlyIncome, savingsPercentage } = useFinanceStore()
 
   const plannedSavings = Math.round(
@@ -23,13 +26,13 @@ export default function IncomeAllocation() {
 
   const data = [
     {
-      name: 'Planned Savings',
+      name: t("Planned Savings"),
       value: plannedSavings,
       color: '#0F5E83',
       percentage: savingsPercentage,
     },
     {
-      name: 'Living Budget',
+      name: t("Living Budget"),
       value: livingBudget,
       color: '#98D5EE',
       percentage: 100 - savingsPercentage,
@@ -47,11 +50,11 @@ export default function IncomeAllocation() {
 
         <div>
           <h2 className="text-lg font-bold text-navy">
-            Income Allocation
+            {t("Income Allocation")}
           </h2>
 
           <p className="text-xs text-muted">
-            How your monthly income is distributed.
+            {t("How your monthly income is distributed.")}
           </p>
         </div>
       </div>
@@ -88,14 +91,14 @@ export default function IncomeAllocation() {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-muted">
-            No income allocated yet.
+            {t("No income allocated yet.")}
           </div>
         )}
 
         {monthlyIncome > 0 && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-xs text-muted">
-              Total Income
+              {t("Total Income")}
             </span>
 
             <span className="mt-1 text-lg font-extrabold text-navy">
@@ -126,7 +129,7 @@ export default function IncomeAllocation() {
                 <p className="text-xs text-muted">
                   {monthlyIncome > 0
                     ? Number(item.percentage.toFixed(2))
-                    : 0}% of income% of income
+                    : 0}{t("% of income")}
                 </p>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { ChartPie } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
@@ -26,6 +27,8 @@ const chartColors = [
 ]
 
 export default function ExpenseDistribution() {
+  const { t } = useTranslation()
+
   const expenses = useFinanceStore(
     (state) => state.expenses
   )
@@ -39,7 +42,7 @@ export default function ExpenseDistribution() {
   const chartData = expenses
     .map((expense, index) => ({
       id: expense.id,
-      name: expense.name.trim() || 'Unnamed Expense',
+      name: expense.name.trim() || t("Unnamed Expense"),
       value: calculateExpense(
         expense,
         weeksPerMonth
@@ -68,11 +71,11 @@ export default function ExpenseDistribution() {
 
         <div>
           <h2 className="text-lg font-bold text-navy">
-            Expense Distribution
+            {t("Expense Distribution")}
           </h2>
 
           <p className="text-xs text-muted">
-            Breakdown of your monthly spending plan.
+            {t("Breakdown of your monthly spending plan.")}
           </p>
         </div>
 
@@ -120,7 +123,7 @@ export default function ExpenseDistribution() {
             {/* Center Label */}
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <p className="text-xs text-muted">
-                Total Expenses
+                {t("Total Expenses")}
               </p>
 
               <p className="mt-1 text-lg font-extrabold text-navy">
@@ -155,7 +158,7 @@ export default function ExpenseDistribution() {
                     <p className="text-xs text-muted">
                       {(
                         item.value / totalExpenses * 100
-                      ).toFixed(1)}% of expenses
+                      ).toFixed(1)}{t("% of expenses")}
                     </p>
                   </div>
 
@@ -173,7 +176,7 @@ export default function ExpenseDistribution() {
           {largestExpense && (
             <div className="mt-6 rounded-xl bg-ice p-4">
               <p className="text-xs font-medium text-secondary">
-                Largest Expense Category
+                {t("Largest Expense Category")}
               </p>
 
               <p className="mt-2 font-bold text-navy">
@@ -181,12 +184,12 @@ export default function ExpenseDistribution() {
               </p>
 
               <p className="mt-1 text-xs text-muted">
-                Accounts for{' '}
+                {t("Accounts for")}{' '}
                 {(
                   largestExpense.value /
                   totalExpenses *
                   100
-                ).toFixed(1)}% of your planned expenses.
+                ).toFixed(1)}{t("% of your planned expenses.")}
               </p>
             </div>
           )}
@@ -199,11 +202,11 @@ export default function ExpenseDistribution() {
           />
 
           <p className="mt-4 font-bold text-navy">
-            No expenses to display
+            {t("No expenses to display")}
           </p>
 
           <p className="mt-2 text-xs text-muted">
-            Add your expenses to see the distribution.
+            {t("Add your expenses to see the distribution.")}
           </p>
         </div>
       )}

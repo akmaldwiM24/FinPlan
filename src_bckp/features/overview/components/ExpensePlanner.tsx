@@ -1,0 +1,420 @@
+
+import {
+  Calculator,
+  Utensils,
+  Fuel,
+  ShoppingBag,
+  AlertTriangle,
+  CheckCircle,
+  Plus,
+  Trash2,
+  ReceiptText,
+} from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { scrollToElement } from '../../../hooks/useSmoothScroll'
+
+import { motion, AnimatePresence } from 'motion/react'
+
+import AnimatedCard from '../../../components/ui/AnimatedCard'
+import { useFinanceStore } from '../../../stores/useFinanceStore'
+import { formatCurrency } from '../../../utils/formatCurrency'
+import QuickExpenseTemplates from './QuickExpenseTemplates'
+
+import {
+  calculateExpense,
+  calculateFinance,
+} from '../../../utils/financeCalculator'
+
+import type { ExpenseFrequency } from '../../../types/finance'
+
+const expenseIcons = {
+  food: Utensils,
+  fuel: Fuel,
+}
+
+const inputClass =
+  'w-full rounded-xl border border-ice bg-background px-3 py-2.5 text-sm text-navy outline-none transition-colors focus:border-accent'
+
+export default function ExpensePlanner() {
+  const {
+    monthlyIncome,
+    savingsPercentage,
+    expenses,
+    weeksPerMonth,
+    updateExpense,
+    setWeeksPerMonth,
+    addExpense,
+    removeExpense,
+  } = useFinanceStore()
+
+  const { totalExpenses, remainingBudget } =
+    calculateFinance(
+      monthlyIncome,
+      savingsPercentage,
+      expenses,
+      weeksPerMonth
+    )
+
+  const previousExpenseIds = useRef(
+    expenses.map((expense) => expense.id)
+  )
+
+  useEffect(() => {
+    const newExpenses = expenses.filter(
+      (expense) =>
+        !previousExpenseIds.current.includes(expense.id)
+    )
+
+    previousExpenseIds.current = expenses.map(
+      (expense) => expense.id
+    )
+
+    if (newExpenses.length === 0) return
+
+    const timer = window.setTimeout(() => {
+      const element = document.getElementById(
+        `expense-${newExpenses[0].id}`
+      )
+
+      if (element) {
+        scrollToElement(element, -120)
+      }
+    }, 300)
+
+    return () => window.clearTimeout(timer)
+  }, [expenses])
+
+
+  return (
+    <AnimatedCard hover={false} delay={0.3}>
+
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ice text-secondary">
+            <Calculator size={23} />
+          </div>
+
+          <div>
+            <h2 className="text-lg font-bold text-navy">
+              Expense Planner
+            </h2>
+
+            <p className="text-xs text-muted">
+              Manage your custom expenses.
+            </p>
+          </div>
+        </div>
+
+        {/* Add Expense Button */}
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={addExpense}
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-secondary"
+        >
+          <Plus size={17} />
+          Add Expense
+        </motion.button>
+
+      </div>
+
+      <QuickExpenseTemplates />
+
+      {/* Monthly Setting */}
+      <div className="mt-6">
+        <label className="text-xs font-medium text-muted">
+          Estimated weeks per month
+
+          <select
+            value={weeksPerMonth}
+            onChange={(e) =>
+              setWeeksPerMonth(Number(e.target.value))
+            }
+            className={`${inputClass} mt-2`}
+          >
+            <option value={4}>4 weeks</option>
+            <option value={4.33}>
+              4.33 weeks (average)
+            </option>
+            <option value={5}>5 weeks</option>
+          </select>
+        </label>
+      </div>
+
+      {/* Expense List */}
+      <div className="mt-6 space-y-4">
+
+        <AnimatePresence initial={false}>
+          {expenses.map((expense) => {
+            const Icon =
+              expenseIcons[
+              expense.id as keyof typeof expenseIcons
+              ] ?? ShoppingBag
+
+            const totals = calculateExpense(
+              expense,
+              weeksPerMonth
+            )
+
+            return (
+              <motion.div
+                layout
+                key={expense.id}
+                id={`expense-${expense.id}`}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.25 }}
+                className="rounded-2xl border border-ice p-4"
+              >
+
+                {/* Editable Expense Name */}
+                <div className="flex items-center gap-3">
+
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ice text-secondary">
+                    <Icon size={20} />
+                  </div>
+
+                  <input
+                    type="text"
+                    aria-label="Expense name"
+                    maxLength={50}
+                    value={expense.name}
+                    placeholder="Expense name"
+                    onChange={(e) =>
+                      updateExpense(expense.id, {
+                        name: e.target.value,
+                      })
+                    }
+                    className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-2 text-sm font-bold text-navy outline-none transition-colors hover:border-ice focus:border-accent"
+                  />
+
+                  {/* Delete Button */}
+                  <motion.button
+                    type="button"
+                    aria-label={`Delete ${expense.name || 'expense'}`}
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => removeExpense(expense.id)}
+                    className="shrink-0 rounded-lg p-2 text-muted transition-colors hover:bg-danger/10 hover:text-danger"
+                  >
+                    <Trash2 size={18} />
+                  </motion.button>
+
+                </div>
+
+                {/* Amount & Frequency */}
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                  <label className="text-xs font-medium text-muted">
+                    Amount (Rp)
+
+                    <input
+                      type="number"
+                      min={0}
+                      value={expense.amount === 0 ? '' : expense.amount}
+                      placeholder="0"
+                      onChange={(e) =>
+                        updateExpense(expense.id, {
+                          amount: Math.max(
+                            0,
+                            Number(e.target.value) || 0
+                          ),
+                        })
+                      }
+                      className={`${inputClass} mt-2`}
+                    />
+                  </label>
+
+                  <label className="text-xs font-medium text-muted">
+                    Frequency
+
+                    <select
+                      value={expense.frequency}
+                      onChange={(e) =>
+                        updateExpense(expense.id, {
+                          frequency:
+                            e.target.value as ExpenseFrequency,
+                        })
+                      }
+                      className={`${inputClass} mt-2`}
+                    >
+                      <option value="daily">Daily</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                    </select>
+                  </label>
+
+                </div>
+
+                {/* Daily Settings */}
+                {expense.frequency === 'daily' && (
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+
+                    <label className="text-xs font-medium text-muted">
+                      Days per week
+
+                      <input
+                        type="number"
+                        min={0}
+                        max={7}
+                        value={expense.daysPerWeek}
+                        onChange={(e) =>
+                          updateExpense(expense.id, {
+                            daysPerWeek: Math.min(
+                              7,
+                              Math.max(
+                                0,
+                                Math.floor(
+                                  Number(e.target.value) || 0
+                                )
+                              )
+                            ),
+                          })
+                        }
+                        className={`${inputClass} mt-2`}
+                      />
+                    </label>
+
+                    <label className="text-xs font-medium text-muted">
+                      Days per month
+
+                      <input
+                        type="number"
+                        min={0}
+                        max={31}
+                        value={expense.daysPerMonth}
+                        onChange={(e) =>
+                          updateExpense(expense.id, {
+                            daysPerMonth: Math.min(
+                              31,
+                              Math.max(
+                                0,
+                                Math.floor(
+                                  Number(e.target.value) || 0
+                                )
+                              )
+                            ),
+                          })
+                        }
+                        className={`${inputClass} mt-2`}
+                      />
+                    </label>
+
+                  </div>
+                )}
+
+                {/* Calculation Result */}
+                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-background p-3">
+
+                  <div>
+                    <p className="text-xs text-muted">
+                      Weekly
+                    </p>
+
+                    <p className="mt-1 text-sm font-bold text-primary">
+                      {formatCurrency(totals.weekly)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-muted">
+                      Monthly
+                    </p>
+
+                    <p className="mt-1 text-sm font-bold text-primary">
+                      {formatCurrency(totals.monthly)}
+                    </p>
+                  </div>
+
+                </div>
+
+              </motion.div>
+            )
+          })}
+        </AnimatePresence>
+
+        {/* Empty State */}
+        {expenses.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-light-blue px-5 py-10 text-center">
+
+            <ReceiptText
+              size={36}
+              className="mx-auto text-accent"
+            />
+
+            <h3 className="mt-3 text-sm font-bold text-navy">
+              No expenses yet
+            </h3>
+
+            <p className="mt-1 text-xs text-muted">
+              Add an expense to start planning your budget.
+            </p>
+
+            <button
+              type="button"
+              onClick={addExpense}
+              className="mt-4 rounded-xl bg-ice px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-light-blue"
+            >
+              Add your first expense
+            </button>
+
+          </div>
+        )}
+
+      </div>
+
+      {/* Total Expenses */}
+      <motion.div
+        layout
+        className="mt-6 rounded-2xl bg-navy p-5 text-white"
+      >
+        <p className="text-xs font-medium text-light-blue">
+          Total Estimated Monthly Expenses
+        </p>
+
+        <p className="mt-2 text-2xl font-extrabold tabular-nums">
+          {formatCurrency(totalExpenses)}
+        </p>
+
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-4">
+          <p className="text-xs text-light-blue">
+            Remaining Budget
+          </p>
+
+          <p className="text-sm font-bold">
+            {formatCurrency(remainingBudget)}
+          </p>
+        </div>
+      </motion.div>
+
+      {/* Budget Status */}
+      <div
+        role="status"
+        className={`mt-4 flex items-center gap-2 rounded-xl p-3 text-xs font-medium ${remainingBudget < 0
+          ? 'bg-danger/10 text-danger'
+          : 'bg-success/10 text-success'
+          }`}
+      >
+        {remainingBudget < 0 ? (
+          <>
+            <AlertTriangle size={18} className="shrink-0" />
+
+            Your expenses exceed your living budget by{' '}
+            {formatCurrency(Math.abs(remainingBudget))}.
+          </>
+        ) : (
+          <>
+            <CheckCircle size={18} className="shrink-0" />
+
+            Your expenses are within budget.
+          </>
+        )}
+      </div>
+
+    </AnimatedCard>
+  )
+}

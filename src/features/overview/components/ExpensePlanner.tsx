@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import {
   Calculator,
@@ -10,12 +11,15 @@ import {
   Trash2,
   ReceiptText,
 } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { scrollToElement } from '../../../hooks/useSmoothScroll'
 
 import { motion, AnimatePresence } from 'motion/react'
 
 import AnimatedCard from '../../../components/ui/AnimatedCard'
 import { useFinanceStore } from '../../../stores/useFinanceStore'
 import { formatCurrency } from '../../../utils/formatCurrency'
+import QuickExpenseTemplates from './QuickExpenseTemplates'
 
 import {
   calculateExpense,
@@ -33,6 +37,8 @@ const inputClass =
   'w-full rounded-xl border border-ice bg-background px-3 py-2.5 text-sm text-navy outline-none transition-colors focus:border-accent'
 
 export default function ExpensePlanner() {
+  const { t } = useTranslation()
+
   const {
     monthlyIncome,
     savingsPercentage,
@@ -52,6 +58,36 @@ export default function ExpensePlanner() {
       weeksPerMonth
     )
 
+  const previousExpenseIds = useRef(
+    expenses.map((expense) => expense.id)
+  )
+
+  useEffect(() => {
+    const newExpenses = expenses.filter(
+      (expense) =>
+        !previousExpenseIds.current.includes(expense.id)
+    )
+
+    previousExpenseIds.current = expenses.map(
+      (expense) => expense.id
+    )
+
+    if (newExpenses.length === 0) return
+
+    const timer = window.setTimeout(() => {
+      const element = document.getElementById(
+        `expense-${newExpenses[0].id}`
+      )
+
+      if (element) {
+        scrollToElement(element, -120)
+      }
+    }, 300)
+
+    return () => window.clearTimeout(timer)
+  }, [expenses])
+
+
   return (
     <AnimatedCard hover={false} delay={0.3}>
 
@@ -65,11 +101,11 @@ export default function ExpensePlanner() {
 
           <div>
             <h2 className="text-lg font-bold text-navy">
-              Expense Planner
+              {t("Expense Planner")}
             </h2>
 
             <p className="text-xs text-muted">
-              Manage your custom expenses.
+              {t("Manage your custom expenses.")}
             </p>
           </div>
         </div>
@@ -83,15 +119,17 @@ export default function ExpensePlanner() {
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-secondary"
         >
           <Plus size={17} />
-          Add Expense
+          {t("Add Expense")}
         </motion.button>
 
       </div>
 
+      <QuickExpenseTemplates />
+
       {/* Monthly Setting */}
       <div className="mt-6">
         <label className="text-xs font-medium text-muted">
-          Estimated weeks per month
+          {t("Estimated weeks per month")}
 
           <select
             value={weeksPerMonth}
@@ -100,11 +138,11 @@ export default function ExpensePlanner() {
             }
             className={`${inputClass} mt-2`}
           >
-            <option value={4}>4 weeks</option>
+            <option value={4}>{t("4 weeks")}</option>
             <option value={4.33}>
-              4.33 weeks (average)
+              {t("4.33 weeks (average)")}
             </option>
-            <option value={5}>5 weeks</option>
+            <option value={5}>{t("5 weeks")}</option>
           </select>
         </label>
       </div>
@@ -116,7 +154,7 @@ export default function ExpensePlanner() {
           {expenses.map((expense) => {
             const Icon =
               expenseIcons[
-                expense.id as keyof typeof expenseIcons
+              expense.id as keyof typeof expenseIcons
               ] ?? ShoppingBag
 
             const totals = calculateExpense(
@@ -128,6 +166,7 @@ export default function ExpensePlanner() {
               <motion.div
                 layout
                 key={expense.id}
+                id={`expense-${expense.id}`}
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97 }}
@@ -144,10 +183,10 @@ export default function ExpensePlanner() {
 
                   <input
                     type="text"
-                    aria-label="Expense name"
+                    aria-label={t("Expense name")}
                     maxLength={50}
                     value={expense.name}
-                    placeholder="Expense name"
+                    placeholder={t("Expense name")}
                     onChange={(e) =>
                       updateExpense(expense.id, {
                         name: e.target.value,
@@ -159,7 +198,7 @@ export default function ExpensePlanner() {
                   {/* Delete Button */}
                   <motion.button
                     type="button"
-                    aria-label={`Delete ${expense.name || 'expense'}`}
+                    aria-label={t("Delete {{name}}", { name: expense.name || t('expense') })}
                     whileHover={{ scale: 1.08 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={() => removeExpense(expense.id)}
@@ -174,12 +213,13 @@ export default function ExpensePlanner() {
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
 
                   <label className="text-xs font-medium text-muted">
-                    Amount (Rp)
+                    {t("Amount (Rp)")}
 
                     <input
                       type="number"
                       min={0}
-                      value={expense.amount}
+                      value={expense.amount === 0 ? '' : expense.amount}
+                      placeholder="0"
                       onChange={(e) =>
                         updateExpense(expense.id, {
                           amount: Math.max(
@@ -193,7 +233,7 @@ export default function ExpensePlanner() {
                   </label>
 
                   <label className="text-xs font-medium text-muted">
-                    Frequency
+                    {t("Frequency")}
 
                     <select
                       value={expense.frequency}
@@ -205,9 +245,9 @@ export default function ExpensePlanner() {
                       }
                       className={`${inputClass} mt-2`}
                     >
-                      <option value="daily">Daily</option>
-                      <option value="weekly">Weekly</option>
-                      <option value="monthly">Monthly</option>
+                      <option value="daily">{t("Daily")}</option>
+                      <option value="weekly">{t("Weekly")}</option>
+                      <option value="monthly">{t("Monthly")}</option>
                     </select>
                   </label>
 
@@ -218,7 +258,7 @@ export default function ExpensePlanner() {
                   <div className="mt-3 grid grid-cols-2 gap-3">
 
                     <label className="text-xs font-medium text-muted">
-                      Days per week
+                      {t("Days per week")}
 
                       <input
                         type="number"
@@ -243,7 +283,7 @@ export default function ExpensePlanner() {
                     </label>
 
                     <label className="text-xs font-medium text-muted">
-                      Days per month
+                      {t("Days per month")}
 
                       <input
                         type="number"
@@ -275,7 +315,7 @@ export default function ExpensePlanner() {
 
                   <div>
                     <p className="text-xs text-muted">
-                      Weekly
+                      {t("Weekly")}
                     </p>
 
                     <p className="mt-1 text-sm font-bold text-primary">
@@ -285,7 +325,7 @@ export default function ExpensePlanner() {
 
                   <div>
                     <p className="text-xs text-muted">
-                      Monthly
+                      {t("Monthly")}
                     </p>
 
                     <p className="mt-1 text-sm font-bold text-primary">
@@ -310,11 +350,11 @@ export default function ExpensePlanner() {
             />
 
             <h3 className="mt-3 text-sm font-bold text-navy">
-              No expenses yet
+              {t("No expenses yet")}
             </h3>
 
             <p className="mt-1 text-xs text-muted">
-              Add an expense to start planning your budget.
+              {t("Add an expense to start planning your budget.")}
             </p>
 
             <button
@@ -322,7 +362,7 @@ export default function ExpensePlanner() {
               onClick={addExpense}
               className="mt-4 rounded-xl bg-ice px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-light-blue"
             >
-              Add your first expense
+              {t("Add your first expense")}
             </button>
 
           </div>
@@ -336,7 +376,7 @@ export default function ExpensePlanner() {
         className="mt-6 rounded-2xl bg-navy p-5 text-white"
       >
         <p className="text-xs font-medium text-light-blue">
-          Total Estimated Monthly Expenses
+          {t("Total Estimated Monthly Expenses")}
         </p>
 
         <p className="mt-2 text-2xl font-extrabold tabular-nums">
@@ -345,7 +385,7 @@ export default function ExpensePlanner() {
 
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-4">
           <p className="text-xs text-light-blue">
-            Remaining Budget
+            {t("Remaining Budget")}
           </p>
 
           <p className="text-sm font-bold">
@@ -357,24 +397,23 @@ export default function ExpensePlanner() {
       {/* Budget Status */}
       <div
         role="status"
-        className={`mt-4 flex items-center gap-2 rounded-xl p-3 text-xs font-medium ${
-          remainingBudget < 0
-            ? 'bg-danger/10 text-danger'
-            : 'bg-success/10 text-success'
-        }`}
+        className={`mt-4 flex items-center gap-2 rounded-xl p-3 text-xs font-medium ${remainingBudget < 0
+          ? 'bg-danger/10 text-danger'
+          : 'bg-success/10 text-success'
+          }`}
       >
         {remainingBudget < 0 ? (
           <>
             <AlertTriangle size={18} className="shrink-0" />
 
-            Your expenses exceed your living budget by{' '}
+            {t("Your expenses exceed your living budget by")}{' '}
             {formatCurrency(Math.abs(remainingBudget))}.
           </>
         ) : (
           <>
             <CheckCircle size={18} className="shrink-0" />
 
-            Your expenses are within budget.
+            {t("Your expenses are within budget.")}
           </>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useState, useRef, useEffect } from 'react'
 import type { FormEvent } from 'react'
@@ -34,7 +35,7 @@ import { scrollToElement } from '../../hooks/useSmoothScroll'
 import {
   calculateGoal,
   calculateTotalAllocation,
-  calculateRecommendedAllocation,
+  calculateSmartAllocation,
   getEstimatedDate,
 } from '../../utils/goalCalculator'
 
@@ -67,6 +68,8 @@ const inputClass =
   'mt-2 w-full rounded-xl border border-ice bg-background px-4 py-3 text-sm text-navy outline-none focus:border-accent'
 
 export default function GoalsPage() {
+  const { t } = useTranslation()
+
   const {
     goals,
     addGoal,
@@ -90,6 +93,12 @@ export default function GoalsPage() {
     useState<string | null>(null)
 
   const [form, setForm] = useState(emptyForm)
+
+  const [allocationMode, setAllocationMode] =
+  useState<'recommended' | 'custom'>('recommended')
+
+  const [allocationPercentage, setAllocationPercentage] =
+  useState(50)
   const [error, setError] = useState('')
 
   const formRef = useRef<HTMLElement>(null)
@@ -148,22 +157,52 @@ export default function GoalsPage() {
       goals.filter((goal) => goal.id !== editingId)
     )
 
-  const availableForForm = Math.max(
+  const affordableSavings = Math.max(
     0,
-    plannedSavings - allocationForOtherGoals
+    plannedSavings + Math.min(0, remainingBudget)
   )
 
-  const recommendedAllocation =
-    calculateRecommendedAllocation(
-      Number(form.targetAmount),
-      Number(form.savedAmount),
-      form.targetDate
-    )
+  const availableForForm = Math.max(
+    0,
+    affordableSavings - allocationForOtherGoals
+  )
+
+  const smartAllocation = calculateSmartAllocation(
+    Number(form.targetAmount),
+    Number(form.savedAmount),
+    availableForForm,
+    form.targetDate,
+    allocationPercentage
+  )
+
+  const selectedAllocation =
+    allocationMode === 'recommended'
+      ? smartAllocation?.recommendedAllocation ?? 0
+      : Number(form.monthlyAllocation)
+
+  const remainingTarget =
+    smartAllocation?.remainingAmount ?? 0
+
+  const estimatedCompletion =
+    !smartAllocation
+      ? null
+      : remainingTarget === 0
+        ? 0
+        : selectedAllocation > 0
+          ? Math.ceil(
+              remainingTarget / selectedAllocation
+            )
+          : null
+
 
   // Open Create Form
-  const handleCreate = () => {
+    const handleCreate = () => {
     setEditingId(null)
     setForm({ ...emptyForm })
+
+    setAllocationMode('recommended')
+    setAllocationPercentage(50)
+
     setError('')
     setIsFormOpen(true)
     setScrollRequest((prev) => prev + 1)
@@ -171,6 +210,8 @@ export default function GoalsPage() {
 
   // Open Edit Form
   const handleEdit = (goal: Goal) => {
+    setAllocationMode('custom')
+    setAllocationPercentage(50)
     setEditingId(goal.id)
 
     setForm({
@@ -201,9 +242,7 @@ export default function GoalsPage() {
       category: form.category,
       targetAmount: Number(form.targetAmount),
       savedAmount: Number(form.savedAmount),
-      monthlyAllocation: Number(
-        form.monthlyAllocation
-      ),
+      monthlyAllocation: selectedAllocation,
       priority: form.priority,
       targetDate: form.targetDate,
     }
@@ -225,7 +264,7 @@ export default function GoalsPage() {
   // Delete Goal
   const handleDelete = (goal: Goal) => {
     const confirmed = window.confirm(
-      `Delete "${goal.name}"? Its saved progress will also be removed.`
+      t("Delete \"{{name}}\"? Its saved progress will also be removed.", { name: goal.name })
     )
 
     if (!confirmed) return
@@ -262,22 +301,22 @@ export default function GoalsPage() {
 
   const summaryItems = [
     {
-      label: 'Total Goals',
+      label: t("Total Goals"),
       value: String(goals.length),
       icon: Target,
     },
     {
-      label: 'Total Saved',
+      label: t("Total Saved"),
       value: formatCurrency(totalSaved),
       icon: PiggyBank,
     },
     {
-      label: 'Monthly Allocation',
+      label: t("Monthly Allocation"),
       value: formatCurrency(totalAllocation),
       icon: Wallet,
     },
     {
-      label: 'Completed Goals',
+      label: t("Completed Goals"),
       value: `${completedGoals} / ${goals.length}`,
       icon: Trophy,
     },
@@ -295,13 +334,11 @@ export default function GoalsPage() {
         <Target size={32} className="text-sky" />
 
         <h1 className="mt-4 text-3xl font-extrabold">
-          Financial Goals
+          {t("Financial Goals")}
         </h1>
 
         <p className="mt-3 text-sm leading-relaxed text-light-blue">
-          Dream big. Plan smarter.
-          Turn your financial ambitions into
-          achievable milestones.
+          {t("Dream big. Plan smarter. Turn your financial ambitions into achievable milestones.")}
         </p>
 
         <motion.button
@@ -312,7 +349,7 @@ export default function GoalsPage() {
           className="mt-6 inline-flex items-center gap-2 rounded-xl bg-ice px-5 py-3 text-sm font-bold text-primary"
         >
           <Plus size={18} />
-          Create Goal
+          {t("Create Goal")}
         </motion.button>
       </motion.section>
 
@@ -345,17 +382,16 @@ export default function GoalsPage() {
       {/* Savings Allocation */}
       <AnimatedCard hover={false}>
         <h2 className="text-lg font-bold text-navy">
-          Savings Allocation
+          {t("Savings Allocation")}
         </h2>
 
         <p className="mt-1 text-xs text-muted">
-          Manage how your monthly savings are
-          distributed across active goals.
+          {t("Manage how your monthly savings are distributed across active goals.")}
         </p>
 
         <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
           <span className="text-muted">
-            Allocated to goals
+            {t("Allocated to goals")}
           </span>
 
           <span className="font-bold text-primary">
@@ -394,7 +430,7 @@ export default function GoalsPage() {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">
-            Unallocated Savings
+            {t("Unallocated Savings")}
           </p>
 
           <p className={`text-xl font-extrabold ${
@@ -409,16 +445,13 @@ export default function GoalsPage() {
         {availableAllocation < 0 && (
           <div className="mt-4 flex items-center gap-2 rounded-xl bg-danger/10 p-3 text-xs text-danger">
             <AlertTriangle size={18} />
-            Your goal allocations exceed your
-            planned savings. Reduce your allocations.
+            {t("Your goal allocations exceed your planned savings. Reduce your allocations.")}
           </div>
         )}
 
         {remainingBudget < 0 && (
           <p className="mt-3 text-xs text-danger">
-            Your monthly financial plan has a
-            budget deficit. Review your expenses
-            before funding these goals.
+            {t("Your monthly financial plan has a budget deficit. Review your expenses before funding these goals.")}
           </p>
         )}
       </AnimatedCard>
@@ -435,12 +468,12 @@ export default function GoalsPage() {
           >
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-xl font-bold text-navy">
-                {editingId ? 'Edit Goal' : 'Create New Goal'}
+                {editingId ? t("Edit Goal") : t("Create New Goal")}
               </h2>
 
               <button
                 type="button"
-                aria-label="Close goal form"
+                aria-label={t("Close goal form")}
                 onClick={() => setIsFormOpen(false)}
                 className="rounded-lg p-2 text-muted hover:bg-ice"
               >
@@ -453,14 +486,14 @@ export default function GoalsPage() {
               <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
 
                 <label className="text-sm font-medium text-navy">
-                  Goal Name
+                  {t("Goal Name")}
 
                   <input
                     type="text"
                     required
                     maxLength={60}
                     value={form.name}
-                    placeholder="e.g. Buy a new laptop"
+                    placeholder={t("e.g. Buy a new laptop")}
                     onChange={(e) =>
                       setForm({
                         ...form,
@@ -472,7 +505,7 @@ export default function GoalsPage() {
                 </label>
 
                 <label className="text-sm font-medium text-navy">
-                  Category
+                  {t("Category")}
 
                   <select
                     value={form.category}
@@ -489,14 +522,14 @@ export default function GoalsPage() {
                         key={category}
                         value={category}
                       >
-                        {category}
+                        {t(category)}
                       </option>
                     ))}
                   </select>
                 </label>
 
                 <label className="text-sm font-medium text-navy">
-                  Target Amount (Rp)
+                  {t("Target Amount (Rp)")}
 
                   <input
                     type="number"
@@ -515,7 +548,7 @@ export default function GoalsPage() {
                 </label>
 
                 <label className="text-sm font-medium text-navy">
-                  Actual Savings (Rp)
+                  {t("Actual Savings (Rp)")}
 
                   <input
                     type="number"
@@ -535,32 +568,7 @@ export default function GoalsPage() {
                 </label>
 
                 <label className="text-sm font-medium text-navy">
-                  Monthly Allocation (Rp)
-
-                  <input
-                    type="number"
-                    min={0}
-                    step={1}
-                    required
-                    value={form.monthlyAllocation}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        monthlyAllocation: e.target.value,
-                      })
-                    }
-                    className={inputClass}
-                  />
-
-                  <span className="mt-2 block text-xs text-muted">
-                    Available: {formatCurrency(
-                      availableForForm
-                    )}
-                  </span>
-                </label>
-
-                <label className="text-sm font-medium text-navy">
-                  Priority
+                  {t("Priority")}
 
                   <select
                     value={form.priority}
@@ -573,14 +581,14 @@ export default function GoalsPage() {
                     }
                     className={inputClass}
                   >
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
+                    <option value="high">{t("High")}</option>
+                    <option value="medium">{t("Medium")}</option>
+                    <option value="low">{t("Low")}</option>
                   </select>
                 </label>
 
                 <label className="text-sm font-medium text-navy">
-                  Target Date (Optional)
+                  {t("Target Date (Optional)")}
 
                   <input
                     type="month"
@@ -598,64 +606,350 @@ export default function GoalsPage() {
               </div>
 
               {/* Smart Recommendation */}
-              {recommendedAllocation !== null &&
-                Number(form.targetAmount) > 0 && (
-                <div className="mt-6 rounded-2xl bg-ice p-5">
+              <div className="mt-6 rounded-2xl border border-ice bg-background p-5">
 
-                  <div className="flex items-center gap-2 text-secondary">
-                    <Sparkles size={20} />
+                <div className="flex items-center gap-2 text-secondary">
+                  <Sparkles size={21} />
 
-                    <h3 className="text-sm font-bold">
-                      Smart Recommendation
-                    </h3>
-                  </div>
+                  <h3 className="font-bold text-navy">
+                    {t("Smart Goal Allocation")}
+                  </h3>
+                </div>
 
-                  <p className="mt-3 text-sm text-navy">
-                    To reach your goal by the selected
-                    date, allocate approximately:
-                  </p>
+                <p className="mt-2 text-xs text-muted">
+                  {t("Let FinPlan calculate how much you need to save each month.")}
+                </p>
 
-                  <p className="mt-2 text-2xl font-extrabold text-primary">
-                    {formatCurrency(
-                      recommendedAllocation
-                    )}
-                    <span className="text-sm font-medium">
-                      {' / month'}
-                    </span>
-                  </p>
+                {/* Allocation Mode */}
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  {(['recommended', 'custom'] as const).map(
+                    (mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={allocationMode === mode}
+                        onClick={() => {
+                          if (
+                            mode === 'custom' &&
+                            allocationMode === 'recommended'
+                          ) {
+                            setForm({
+                              ...form,
+                              monthlyAllocation:
+                                String(selectedAllocation),
+                            })
+                          }
 
-                  {recommendedAllocation <=
-                    availableForForm ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm({
-                          ...form,
-                          monthlyAllocation: String(
-                            recommendedAllocation
-                          ),
-                        })
-                      }
-                      className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white"
-                    >
-                      Use Recommendation
-                    </button>
-                  ) : (
-                    <p className="mt-3 text-xs text-danger">
-                      This allocation exceeds your
-                      available savings budget.
-                      Consider extending the target date.
-                    </p>
+                          setAllocationMode(mode)
+                        }}
+                        className={`rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
+                          allocationMode === mode
+                            ? 'border-primary bg-primary text-white'
+                            : 'border-ice bg-surface text-muted'
+                        }`}
+                      >
+                        {mode === 'recommended'
+                          ? t("Recommended")
+                          : t("Custom")}
+                      </button>
+                    )
                   )}
                 </div>
-              )}
+
+                {/* Available Savings */}
+                <div className="mt-4 rounded-xl bg-ice p-4">
+                  <p className="text-xs text-secondary">
+                    {t("Available Monthly Savings")}
+                  </p>
+
+                  <p className="mt-1 text-xl font-extrabold text-primary">
+                    {formatCurrency(availableForForm)}
+                  </p>
+                </div>
+
+                {/* Recommended Mode */}
+                {allocationMode === 'recommended' && (
+                  <div className="mt-5 space-y-4">
+
+                    {!smartAllocation ? (
+                      <p className="rounded-xl bg-surface p-4 text-sm text-muted">
+                        {t("Enter a valid target amount and actual savings to get your recommendation.")}
+                      </p>
+                    ) : (
+                      <>
+                        {/* Flexible Saving Pace */}
+                        {!form.targetDate && (
+                          <>
+                            <p className="text-sm font-semibold text-navy">
+                              {t("Choose your saving pace")}
+                            </p>
+
+                            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                              {[
+                                {
+                                  name: 'Relaxed',
+                                  percentage: 25,
+                                },
+                                {
+                                  name: 'Balanced',
+                                  percentage: 50,
+                                },
+                                {
+                                  name: 'Accelerated',
+                                  percentage: 75,
+                                },
+                              ].map((preset) => {
+                                const option =
+                                  calculateSmartAllocation(
+                                    Number(form.targetAmount),
+                                    Number(form.savedAmount),
+                                    availableForForm,
+                                    '',
+                                    preset.percentage
+                                  )
+
+                                const isSelected =
+                                  allocationPercentage ===
+                                  preset.percentage
+
+                                return (
+                                  <button
+                                    key={preset.name}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() =>
+                                      setAllocationPercentage(
+                                        preset.percentage
+                                      )
+                                    }
+                                    className={`rounded-xl border p-4 text-left transition-colors ${
+                                      isSelected
+                                        ? 'border-accent bg-ice'
+                                        : 'border-ice bg-surface hover:border-accent'
+                                    }`}
+                                  >
+                                    <p className="text-sm font-bold text-navy">
+                                      {t(preset.name)}
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-muted">
+                                      {preset.percentage}{t("% of available savings")}
+                                    </p>
+
+                                    <p className="mt-4 text-lg font-extrabold text-primary">
+                                      {formatCurrency(
+                                        option?.recommendedAllocation ?? 0
+                                      )}
+                                    </p>
+
+                                    <p className="text-xs text-muted">
+                                      {t("/ month")}
+                                    </p>
+
+                                    <p className="mt-3 text-xs font-medium text-secondary">
+                                      {option?.estimatedMonths == null
+                                        ? t("Not estimated")
+                                        : option.estimatedMonths === 0
+                                          ? t("Completed")
+                                          : t("{{number}} months", { number: option.estimatedMonths })}
+                                    </p>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </>
+                        )}
+
+                        {/* Target Date Recommendation */}
+                        {form.targetDate && (
+                          <div className="rounded-xl border border-ice bg-surface p-4">
+
+                            {smartAllocation.targetMonths !== null &&
+                            smartAllocation.targetMonths > 0 ? (
+                              <>
+                                <p className="text-xs text-muted">
+                                  {t("Required Monthly Allocation")}
+                                </p>
+
+                                <p className="mt-2 text-2xl font-extrabold text-primary">
+                                  {formatCurrency(
+                                    smartAllocation.requiredAllocation ?? 0
+                                  )}
+                                </p>
+
+                                <p className="mt-2 text-xs text-muted">
+                                  {t("Target duration:")}
+                                  {' '}
+                                  {smartAllocation.targetMonths} {' '}{t("months")}
+                                </p>
+
+                                {!smartAllocation.isDeadlineFeasible && (
+                                  <div className="mt-4 rounded-xl bg-warning/10 p-3">
+                                    <p className="text-xs font-semibold text-warning">
+                                      {t("Your target date is too ambitious.")}
+                                    </p>
+
+                                    <p className="mt-2 text-xs text-muted">
+                                      {smartAllocation.earliestMonths === null
+                                        ? t("No monthly savings available.")
+                                        : t("Earliest completion: {{number}} months.", { number: smartAllocation.earliestMonths })}
+                                    </p>
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <p className="text-xs text-warning">
+                                {t("Choose a future target month or remove the target date.")}
+                              </p>
+                            )}
+
+                          </div>
+                        )}
+
+                        {/* Final Recommendation */}
+                        <div className="rounded-xl bg-primary p-5 text-white">
+                          <p className="text-xs text-light-blue">
+                            {t("Suggested Monthly Allocation")}
+                          </p>
+
+                          <p className="mt-2 text-2xl font-extrabold">
+                            {formatCurrency(
+                              smartAllocation.recommendedAllocation
+                            )}
+
+                            <span className="text-sm font-medium">
+                              {t(" / month")}
+                            </span>
+                          </p>
+
+                          <p className="mt-2 text-xs text-light-blue">
+                            {t("Automatically calculated based on your available monthly savings.")}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* Custom Mode */}
+                {allocationMode === 'custom' && (
+                  <label className="mt-5 block text-sm font-medium text-navy">
+                    {t("Monthly Allocation (Rp)")}
+
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      required
+                      value={form.monthlyAllocation}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          monthlyAllocation: e.target.value,
+                        })
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                )}
+
+                {/* Goal Preview */}
+                {smartAllocation && (
+                  <div className="mt-6 rounded-xl border border-ice bg-surface p-5">
+
+                    <h4 className="text-sm font-bold text-navy">
+                      {t("Goal Preview")}
+                    </h4>
+
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                      {[
+                        {
+                          label: t("Remaining Target"),
+                          value: formatCurrency(remainingTarget),
+                        },
+                        {
+                          label: t("Monthly Allocation"),
+                          value: formatCurrency(selectedAllocation),
+                        },
+                        {
+                          label: t("Estimated Duration"),
+                          value:
+                            estimatedCompletion === null
+                              ? t("Not estimated")
+                              : estimatedCompletion === 0
+                                ? t("Completed")
+                                : t("{{number}} months", { number: estimatedCompletion }),
+                        },
+                        {
+                          label: t("Estimated Completion"),
+                          value: getEstimatedDate(
+                            estimatedCompletion
+                          ),
+                        },
+                        {
+                          label: t("Unallocated Savings After Goal"),
+                          value: formatCurrency(
+                            availableForForm - selectedAllocation
+                          ),
+                        },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="rounded-xl bg-background p-3"
+                        >
+                          <p className="text-xs text-muted">
+                            {item.label}
+                          </p>
+
+                          <p className="mt-2 text-sm font-bold text-primary">
+                            {item.value}
+                          </p>
+                        </div>
+                      ))}
+
+                    </div>
+
+                    {selectedAllocation > availableForForm ? (
+                      <p className="mt-4 rounded-xl bg-danger/10 p-3 text-xs text-danger">
+                        {t("Your allocation exceeds your available monthly savings.")}
+                      </p>
+                    ) : remainingTarget > 0 &&
+                      selectedAllocation <= 0 ? (
+                      <p className="mt-4 rounded-xl bg-warning/10 p-3 text-xs text-warning">
+                        {t("This goal has no monthly savings allocation.")}
+                      </p>
+                    ) : (
+                      <p className="mt-4 rounded-xl bg-success/10 p-3 text-xs text-success">
+                        {t("This allocation fits your current available savings.")}
+                      </p>
+                    )}
+
+                    {smartAllocation.targetMonths !== null &&
+                      smartAllocation.targetMonths > 0 &&
+                      remainingTarget > 0 &&
+                      (
+                        estimatedCompletion === null ||
+                        estimatedCompletion >
+                          smartAllocation.targetMonths
+                      ) && (
+                        <p className="mt-3 text-xs text-warning">
+                          {t("Your current allocation may not meet your target date.")}
+                        </p>
+                      )}
+
+                  </div>
+                )}
+
+              </div>
+
 
               {error && (
                 <p
                   role="alert"
                   className="mt-4 rounded-xl bg-danger/10 p-3 text-sm text-danger"
                 >
-                  {error}
+                  {t(error)}
                 </p>
               )}
 
@@ -666,7 +960,7 @@ export default function GoalsPage() {
                   onClick={() => setIsFormOpen(false)}
                   className="rounded-xl border border-ice px-5 py-3 text-sm font-semibold text-muted"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
 
                 <motion.button
@@ -674,7 +968,7 @@ export default function GoalsPage() {
                   whileTap={{ scale: 0.97 }}
                   className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-secondary"
                 >
-                  Save Goal
+                  {t("Save Goal")}
                 </motion.button>
 
               </div>
@@ -691,11 +985,11 @@ export default function GoalsPage() {
 
           <div>
             <h2 className="text-xl font-bold text-navy">
-              My Goals
+              {t("My Goals")}
             </h2>
 
             <p className="mt-1 text-xs text-muted">
-              Track your financial milestones.
+              {t("Track your financial milestones.")}
             </p>
           </div>
 
@@ -705,7 +999,7 @@ export default function GoalsPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-bold text-white hover:bg-secondary"
           >
             <Plus size={17} />
-            Add Goal
+            {t("Add Goal")}
           </button>
 
         </div>
@@ -719,11 +1013,11 @@ export default function GoalsPage() {
               />
 
               <h3 className="mt-4 text-xl font-bold text-navy">
-                Your future starts here
+                {t("Your future starts here")}
               </h3>
 
               <p className="mt-2 text-sm text-muted">
-                Create your first financial goal.
+                {t("Create your first financial goal.")}
               </p>
 
               <button
@@ -731,7 +1025,7 @@ export default function GoalsPage() {
                 onClick={handleCreate}
                 className="mt-5 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white"
               >
-                Create First Goal
+                {t("Create First Goal")}
               </button>
             </div>
           </AnimatedCard>
@@ -776,17 +1070,17 @@ export default function GoalsPage() {
                           </h3>
 
                           <p className="mt-1 text-xs text-muted">
-                            {goal.category}
+                            {t(goal.category)}
                           </p>
 
                           <p className="mt-1 text-xs font-medium capitalize text-secondary">
-                            {goal.priority} priority
+                            {t(goal.priority)} {' '}{t("priority")}
                           </p>
                         </div>
 
                         <button
                           type="button"
-                          aria-label={`Edit ${goal.name}`}
+                          aria-label={t("Edit {{name}}", { name: goal.name })}
                           onClick={() => handleEdit(goal)}
                           className="rounded-lg p-2 text-muted hover:bg-ice hover:text-primary"
                         >
@@ -795,7 +1089,7 @@ export default function GoalsPage() {
 
                         <button
                           type="button"
-                          aria-label={`Delete ${goal.name}`}
+                          aria-label={t("Delete {{name}}", { name: goal.name })}
                           onClick={() => handleDelete(goal)}
                           className="rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger"
                         >
@@ -843,7 +1137,7 @@ export default function GoalsPage() {
                       </div>
 
                       <p className="mt-3 text-xs text-muted">
-                        Target: {formatCurrency(
+                        {t("Target:")}{' '} {formatCurrency(
                           goal.targetAmount
                         )}
                       </p>
@@ -853,13 +1147,13 @@ export default function GoalsPage() {
 
                         {[
                           {
-                            label: 'Remaining Amount',
+                            label: t("Remaining Amount"),
                             value: formatCurrency(
                               remainingAmount
                             ),
                           },
                           {
-                            label: 'Monthly Allocation',
+                            label: t("Monthly Allocation"),
                             value: formatCurrency(
                               isCompleted
                                 ? 0
@@ -867,15 +1161,15 @@ export default function GoalsPage() {
                             ),
                           },
                           {
-                            label: 'Estimated Duration',
+                            label: t("Estimated Duration"),
                             value: isCompleted
-                              ? 'Completed'
+                              ? t("Completed")
                               : estimatedMonths === null
-                                ? 'Not estimated'
-                                : `${estimatedMonths} months`,
+                                ? t("Not estimated")
+                                : t("{{number}} months", { number: estimatedMonths }),
                           },
                           {
-                            label: 'Estimated Completion',
+                            label: t("Estimated Completion"),
                             value: getEstimatedDate(
                               estimatedMonths
                             ),
@@ -899,7 +1193,7 @@ export default function GoalsPage() {
 
                       {goal.targetDate && (
                         <p className="mt-4 text-xs text-muted">
-                          Target date: {goal.targetDate}
+                          {t("Target date:")}{' '} {goal.targetDate}
                         </p>
                       )}
 
@@ -911,7 +1205,7 @@ export default function GoalsPage() {
                           className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-success/10 p-4 text-sm font-bold text-success"
                         >
                           <Trophy size={20} />
-                          Goal Completed!
+                          {t("Goal Completed!")}
                         </motion.div>
                       ) : depositId === goal.id ? (
                         <form
@@ -921,7 +1215,7 @@ export default function GoalsPage() {
                           className="mt-5 rounded-xl bg-background p-4"
                         >
                           <label className="text-xs font-medium text-navy">
-                            Actual Savings Deposit (Rp)
+                            {t("Actual Savings Deposit (Rp)")}
 
                             <input
                               type="number"
@@ -941,7 +1235,7 @@ export default function GoalsPage() {
 
                           {depositError && (
                             <p className="mt-2 text-xs text-danger">
-                              {depositError}
+                              {t(depositError)}
                             </p>
                           )}
 
@@ -954,14 +1248,14 @@ export default function GoalsPage() {
                               }
                               className="rounded-lg border border-ice px-4 py-2 text-xs text-muted"
                             >
-                              Cancel
+                              {t("Cancel")}
                             </button>
 
                             <button
                               type="submit"
                               className="flex-1 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-white"
                             >
-                              Confirm Savings
+                              {t("Confirm Savings")}
                             </button>
 
                           </div>
@@ -978,7 +1272,7 @@ export default function GoalsPage() {
                           className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white hover:bg-secondary"
                         >
                           <Plus size={18} />
-                          Add Savings
+                          {t("Add Savings")}
                         </motion.button>
                       )}
 

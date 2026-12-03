@@ -18,12 +18,19 @@ export interface Expense {
   daysPerMonth: number
 }
 
+export type ExpenseTemplate = Pick<
+  Expense,
+  'name' | 'frequency' | 'daysPerWeek' | 'daysPerMonth'
+>
+
 export interface FinanceState {
   monthlyIncome: number
   savingsPercentage: number
   savingsMode: SavingsMode
   weeksPerMonth: number
   expenses: Expense[]
+
+
 
   setSalaryPlan: (
     income: number,
@@ -38,6 +45,9 @@ export interface FinanceState {
   setWeeksPerMonth: (weeks: number) => void
 
   addExpense: () => void
+  addExpenseTemplates: (
+    templates: ExpenseTemplate[]
+  ) => void
 
   removeExpense: (id: string) => void
 

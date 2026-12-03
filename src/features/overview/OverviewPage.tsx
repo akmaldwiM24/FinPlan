@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import {
   Wallet,
@@ -19,6 +20,8 @@ import GoalProgress from './components/GoalProgress'
 import ScrollReveal from '../../components/ui/ScrollReveal'
 
 export default function OverviewPage() {
+  const { t } = useTranslation()
+
   const {
     monthlyIncome,
     savingsPercentage,
@@ -39,27 +42,27 @@ export default function OverviewPage() {
 
   const summaryItems = [
     {
-      title: 'Monthly Income',
+      title: t("Monthly Income"),
       amount: monthlyIncome,
-      description: 'Total monthly income',
+      description: t("Total monthly income"),
       icon: Wallet,
     },
     {
-      title: 'Planned Savings',
+      title: t("Planned Savings"),
       amount: plannedSavings,
-      description: `${Number(savingsPercentage.toFixed(2))}% of monthly income`,
+      description: t("{{rate}}% of monthly income", { rate: Number(savingsPercentage.toFixed(2)) }),
       icon: PiggyBank,
     },
     {
-      title: 'Living Budget',
+      title: t("Living Budget"),
       amount: livingBudget,
-      description: `${Number((100 - savingsPercentage).toFixed(2))}% of monthly income`,
+      description: t("{{rate}}% of monthly income", { rate: Number((100 - savingsPercentage).toFixed(2)) }),
       icon: ShoppingBag,
     },
     {
-      title: 'Remaining Budget',
+      title: t("Remaining Budget"),
       amount: remainingBudget,
-      description: 'Available after planned expenses',
+      description: t("Available after planned expenses"),
       icon: WalletCards,
     },
   ]
@@ -74,11 +77,11 @@ export default function OverviewPage() {
       <section>
         <div className="mb-5">
           <h2 className="text-xl font-bold text-navy">
-            Financial Overview
+            {t("Financial Overview")}
           </h2>
 
           <p className="mt-1 text-sm text-muted">
-            A summary of your monthly financial plan.
+            {t("A summary of your monthly financial plan.")}
           </p>
         </div>
 

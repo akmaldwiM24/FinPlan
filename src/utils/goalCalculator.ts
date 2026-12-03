@@ -1,3 +1,4 @@
+import i18n from '../i18n'
 
 import type { Goal } from '../types/goal'
 
@@ -44,8 +45,8 @@ export function calculateTotalAllocation(goals: Goal[]) {
 }
 
 export function getEstimatedDate(months: number | null) {
-  if (months === null) return 'Not estimated'
-  if (months === 0) return 'Completed'
+  if (months === null) return i18n.t('Not estimated')
+  if (months === 0) return i18n.t('Completed')
 
   const now = new Date()
 
@@ -55,7 +56,7 @@ export function getEstimatedDate(months: number | null) {
     1
   )
 
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(i18n.language === 'id' ? 'id-ID' : 'en-US', {
     month: 'long',
     year: 'numeric',
   })
@@ -91,4 +92,90 @@ export function calculateRecommendedAllocation(
   )
 
   return Math.ceil(remaining / months)
+}
+
+
+export function calculateSmartAllocation(
+  targetAmount: number,
+  savedAmount: number,
+  availableSavings: number,
+  targetDate: string,
+  percentage = 50
+) {
+  if (
+    !Number.isSafeInteger(targetAmount) ||
+    targetAmount <= 0 ||
+    !Number.isSafeInteger(savedAmount) ||
+    savedAmount < 0 ||
+    savedAmount > targetAmount
+  ) {
+    return null
+  }
+
+  const remainingAmount = Math.max(
+    0,
+    targetAmount - savedAmount
+  )
+
+  const available = Number.isFinite(availableSavings)
+    ? Math.max(0, Math.floor(availableSavings))
+    : 0
+
+  const targetMonths = getMonthsUntil(targetDate)
+
+  // Required allocation with a deadline
+  const requiredAllocation =
+    targetMonths !== null && targetMonths > 0
+      ? Math.ceil(remainingAmount / targetMonths)
+      : null
+
+  // Allocation without a deadline
+  const safePercentage = Math.min(
+    100,
+    Math.max(0, percentage)
+  )
+
+  const flexibleAllocation = Math.round(
+    available * safePercentage / 100
+  )
+
+  // Keep recommendation within available savings
+  const recommendedAllocation = Math.min(
+    remainingAmount,
+    available,
+    requiredAllocation ?? flexibleAllocation
+  )
+
+  // Estimated completion
+  const estimatedMonths =
+    remainingAmount === 0
+      ? 0
+      : recommendedAllocation > 0
+        ? Math.ceil(
+            remainingAmount / recommendedAllocation
+          )
+        : null
+
+  // Fastest possible completion
+  const earliestMonths =
+    remainingAmount === 0
+      ? 0
+      : available > 0
+        ? Math.ceil(remainingAmount / available)
+        : null
+
+  const isDeadlineFeasible =
+    requiredAllocation === null ||
+    requiredAllocation <= available
+
+  return {
+    remainingAmount,
+    available,
+    targetMonths,
+    requiredAllocation,
+    recommendedAllocation,
+    estimatedMonths,
+    earliestMonths,
+    isDeadlineFeasible,
+  }
 }

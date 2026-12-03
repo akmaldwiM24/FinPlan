@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { ListOrdered } from 'lucide-react'
 
@@ -7,6 +8,8 @@ import { calculateExpense } from '../../../utils/financeCalculator'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 export default function ExpenseBreakdown() {
+  const { t } = useTranslation()
+
   const expenses = useFinanceStore(
     (state) => state.expenses
   )
@@ -42,11 +45,11 @@ export default function ExpenseBreakdown() {
 
         <div>
           <h2 className="text-lg font-bold text-navy">
-            Expense Breakdown
+            {t("Expense Breakdown")}
           </h2>
 
           <p className="text-xs text-muted">
-            Detailed weekly and monthly spending estimates.
+            {t("Detailed weekly and monthly spending estimates.")}
           </p>
         </div>
 
@@ -60,23 +63,23 @@ export default function ExpenseBreakdown() {
           <thead>
             <tr className="border-b border-ice bg-background text-xs text-muted">
               <th className="px-4 py-4 font-semibold">
-                Category
+                {t("Category")}
               </th>
 
               <th className="px-4 py-4 font-semibold">
-                Frequency
+                {t("Frequency")}
               </th>
 
               <th className="px-4 py-4 text-right font-semibold">
-                Amount
+                {t("Amount")}
               </th>
 
               <th className="px-4 py-4 text-right font-semibold">
-                Weekly
+                {t("Weekly")}
               </th>
 
               <th className="px-4 py-4 text-right font-semibold">
-                Monthly
+                {t("Monthly")}
               </th>
             </tr>
           </thead>
@@ -88,12 +91,12 @@ export default function ExpenseBreakdown() {
                 className="border-b border-ice transition-colors hover:bg-background"
               >
                 <td className="px-4 py-4 font-semibold text-navy">
-                  {expense.name.trim() || 'Unnamed Expense'}
+                  {expense.name.trim() || t("Unnamed Expense")}
                 </td>
 
                 <td className="px-4 py-4">
                   <span className="rounded-lg bg-ice px-2.5 py-1 text-xs font-medium capitalize text-secondary">
-                    {expense.frequency}
+                    {t(expense.frequency)}
                   </span>
                 </td>
 
@@ -117,7 +120,7 @@ export default function ExpenseBreakdown() {
                   colSpan={5}
                   className="px-4 py-10 text-center text-sm text-muted"
                 >
-                  No expenses have been added.
+                  {t("No expenses have been added.")}
                 </td>
               </tr>
             )}
@@ -127,7 +130,7 @@ export default function ExpenseBreakdown() {
             <tr className="bg-background font-bold text-primary">
 
               <td colSpan={3} className="px-4 py-4">
-                Total Expenses
+                {t("Total Expenses")}
               </td>
 
               <td className="whitespace-nowrap px-4 py-4 text-right">
@@ -146,9 +149,7 @@ export default function ExpenseBreakdown() {
       </div>
 
       <p className="mt-4 text-xs leading-relaxed text-muted">
-        Weekly and monthly estimates are calculated
-        using your selected expense frequency and
-        custom duration settings.
+        {t("Weekly and monthly estimates are calculated using your selected expense frequency and custom duration settings.")}
       </p>
 
     </AnimatedCard>

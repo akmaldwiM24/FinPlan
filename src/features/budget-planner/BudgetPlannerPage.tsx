@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { motion } from 'motion/react'
 
@@ -22,6 +23,8 @@ import { useFinanceStore } from '../../stores/useFinanceStore'
 import { calculateFinance } from '../../utils/financeCalculator'
 
 export default function BudgetPlannerPage() {
+  const { t } = useTranslation()
+
   const {
     monthlyIncome,
     savingsPercentage,
@@ -47,21 +50,21 @@ export default function BudgetPlannerPage() {
 
   const summaryItems = [
     {
-      title: 'Living Budget',
+      title: t("Living Budget"),
       amount: livingBudget,
-      description: 'Available for monthly expenses',
+      description: t("Available for monthly expenses"),
       icon: Wallet,
     },
     {
-      title: 'Planned Expenses',
+      title: t("Planned Expenses"),
       amount: totalExpenses,
-      description: `${expenses.length} expense categories`,
+      description: t("{{number}} expense categories", { number: expenses.length }),
       icon: ReceiptText,
     },
     {
-      title: 'Remaining Budget',
+      title: t("Remaining Budget"),
       amount: remainingBudget,
-      description: 'Available after planned expenses',
+      description: t("Available after planned expenses"),
       icon: WalletCards,
     },
   ]
@@ -85,13 +88,11 @@ export default function BudgetPlannerPage() {
         <ChartPie size={32} className="text-sky" />
 
         <h1 className="mt-4 text-3xl font-extrabold">
-          Budget Planner
+          {t("Budget Planner")}
         </h1>
 
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-light-blue">
-          Spend intentionally. Live comfortably.
-          Understand where your money goes and stay
-          within your monthly budget.
+          {t("Spend intentionally. Live comfortably. Understand where your money goes and stay within your monthly budget.")}
         </p>
 
       </motion.section>
@@ -127,7 +128,7 @@ export default function BudgetPlannerPage() {
           </div>
 
           <p className="mt-5 text-sm font-medium text-muted">
-            Budget Utilization
+            {t("Budget Utilization")}
           </p>
 
           <p className={`mt-2 text-xl font-extrabold tabular-nums xl:text-2xl ${
@@ -137,11 +138,11 @@ export default function BudgetPlannerPage() {
           }`}>
             {utilization !== null
               ? `${utilization.toFixed(1)}%`
-              : 'N/A'}
+              : t("N/A")}
           </p>
 
           <p className="mt-3 text-xs text-muted">
-            Percentage of living budget allocated
+            {t("Percentage of living budget allocated")}
           </p>
 
         </motion.div>

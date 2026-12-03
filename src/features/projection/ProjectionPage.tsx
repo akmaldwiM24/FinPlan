@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useState, useMemo, useId } from 'react'
 
@@ -49,6 +50,8 @@ const inputClass =
   'mt-2 w-full rounded-xl border border-ice bg-background px-4 py-3 text-sm font-medium text-navy outline-none transition-colors focus:border-accent'
 
 export default function ProjectionPage() {
+  const { t } = useTranslation()
+
   const {
     monthlyIncome,
     savingsPercentage,
@@ -112,15 +115,15 @@ export default function ProjectionPage() {
   const currencyFields = [
     {
       key: 'initialBalance',
-      label: 'Initial Balance (Rp)',
+      label: t("Initial Balance (Rp)"),
     },
     {
       key: 'monthlyIncome',
-      label: 'Monthly Income (Rp)',
+      label: t("Monthly Income (Rp)"),
     },
     {
       key: 'monthlyExpenses',
-      label: 'Monthly Expenses (Rp)',
+      label: t("Monthly Expenses (Rp)"),
     },
   ] as const
 
@@ -142,13 +145,11 @@ export default function ProjectionPage() {
         <TrendingUp size={32} className="text-sky" />
 
         <h1 className="mt-4 text-3xl font-extrabold">
-          Financial Projection
+          {t("Financial Projection")}
         </h1>
 
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-light-blue">
-          See your future. Plan with confidence.
-          Explore different financial possibilities
-          without changing your current plan.
+          {t("See your future. Plan with confidence. Explore different financial possibilities without changing your current plan.")}
         </p>
       </motion.section>
 
@@ -156,24 +157,24 @@ export default function ProjectionPage() {
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
 
         <SummaryCard
-          title="Initial Balance"
+          title={t("Initial Balance")}
           amount={settings.initialBalance}
-          description="Your starting savings balance"
+          description={t("Your starting savings balance")}
           icon={Wallet}
         />
 
         <SummaryCard
-          title="Total Contributions"
+          title={t("Total Contributions")}
           amount={result.totalContribution}
-          description={`Over ${result.totalMonths} months`}
+          description={t("Over {{number}} months", { number: result.totalMonths })}
           icon={PiggyBank}
           delay={0.1}
         />
 
         <SummaryCard
-          title="Projected Balance"
+          title={t("Projected Balance")}
           amount={result.finalBalance}
-          description="Estimated ending savings balance"
+          description={t("Estimated ending savings balance")}
           icon={TrendingUp}
           delay={0.2}
         />
@@ -197,11 +198,11 @@ export default function ProjectionPage() {
 
                 <div>
                   <h2 className="text-lg font-bold text-navy">
-                    Simulation Settings
+                    {t("Simulation Settings")}
                   </h2>
 
                   <p className="text-xs text-muted">
-                    Customize your projection.
+                    {t("Customize your projection.")}
                   </p>
                 </div>
               </div>
@@ -213,7 +214,7 @@ export default function ProjectionPage() {
                 className="flex items-center gap-2 rounded-lg bg-ice px-3 py-2 text-xs font-semibold text-primary"
               >
                 <RotateCcw size={15} />
-                Reset
+                {t("Reset")}
               </motion.button>
 
             </div>
@@ -254,7 +255,7 @@ export default function ProjectionPage() {
 
             {/* Projection Period */}
             <label className="mt-5 block text-sm font-medium text-navy">
-              Projection Period
+              {t("Projection Period")}
 
               <select
                 value={settings.years}
@@ -268,7 +269,7 @@ export default function ProjectionPage() {
               >
                 {[1, 2, 3, 5, 10].map((year) => (
                   <option key={year} value={year}>
-                    {year} {year === 1 ? 'year' : 'years'}
+                    {year} {year === 1 ? t("year") : t("years")}
                   </option>
                 ))}
               </select>
@@ -282,7 +283,7 @@ export default function ProjectionPage() {
                   htmlFor="projection-savings"
                   className="text-sm font-medium text-navy"
                 >
-                  Savings Target
+                  {t("Savings Target")}
                 </label>
 
                 <span className="text-xl font-extrabold text-primary">
@@ -320,11 +321,11 @@ export default function ProjectionPage() {
             <div className="mt-6 space-y-4 border-t border-ice pt-6">
 
               <h3 className="text-sm font-bold text-navy">
-                Annual Growth Assumptions
+                {t("Annual Growth Assumptions")}
               </h3>
 
               <label className="block text-sm font-medium text-navy">
-                Salary Growth (%)
+                {t("Salary Growth (%)")}
 
                 <input
                   type="number"
@@ -343,7 +344,7 @@ export default function ProjectionPage() {
               </label>
 
               <label className="block text-sm font-medium text-navy">
-                Expense Growth (%)
+                {t("Expense Growth (%)")}
 
                 <input
                   type="number"
@@ -362,8 +363,7 @@ export default function ProjectionPage() {
               </label>
 
               <p className="text-xs leading-relaxed text-muted">
-                Income and expenses are adjusted
-                every 12 months based on these assumptions.
+                {t("Income and expenses are adjusted every 12 months based on these assumptions.")}
               </p>
 
             </div>
@@ -384,11 +384,11 @@ export default function ProjectionPage() {
 
               <div>
                 <h2 className="text-lg font-bold text-navy">
-                  Savings Growth
+                  {t("Savings Growth")}
                 </h2>
 
                 <p className="text-xs text-muted">
-                  Projected savings accumulation.
+                  {t("Projected savings accumulation.")}
                 </p>
               </div>
             </div>
@@ -396,7 +396,7 @@ export default function ProjectionPage() {
             {/* Total Amount */}
             <div className="mt-7 rounded-2xl bg-navy p-6 text-white">
               <p className="text-xs text-light-blue">
-                Projected Savings Balance
+                {t("Projected Savings Balance")}
               </p>
 
               <motion.p
@@ -410,7 +410,7 @@ export default function ProjectionPage() {
               </motion.p>
 
               <p className="mt-3 text-xs text-light-blue">
-                After {result.totalMonths} months
+                {t("After")}{' '} {result.totalMonths} {' '}{t("months")}
               </p>
             </div>
 
@@ -485,7 +485,7 @@ export default function ProjectionPage() {
                       formatCurrency(Number(value ?? 0))
                     }
                     labelFormatter={(label) =>
-                      `Month ${label}`
+                      t("Month {{number}}", { number: label })
                     }
                     contentStyle={{
                       borderRadius: '12px',
@@ -497,7 +497,7 @@ export default function ProjectionPage() {
                   <Area
                     type="linear"
                     dataKey="balance"
-                    name="Savings Balance"
+                    name={t("Savings Balance")}
                     stroke="#1786B4"
                     strokeWidth={3}
                     fill={`url(#${gradientId})`}
@@ -521,17 +521,15 @@ export default function ProjectionPage() {
 
                 <div>
                   <p className="font-bold">
-                    Savings Target Adjusted
+                    {t("Savings Target Adjusted")}
                   </p>
 
                   <p className="mt-1">
-                    Your savings contributions have
-                    been limited by your available income
-                    after expenses.
+                    {t("Your savings contributions have been limited by your available income after expenses.")}
                   </p>
 
                   <p className="mt-2 font-semibold">
-                    Total savings shortfall:{' '}
+                    {t("Total savings shortfall:")}{' '}
                     {formatCurrency(
                       result.totalSavingsShortfall
                     )}
@@ -545,23 +543,19 @@ export default function ProjectionPage() {
               <div className="mt-4 rounded-xl bg-danger/10 p-4 text-xs leading-relaxed text-danger">
 
                 <p className="font-bold">
-                  Unfunded Expense Deficit
+                  {t("Unfunded Expense Deficit")}
                 </p>
 
                 <p className="mt-2">
                   {formatCurrency(result.totalDeficit)}
-                  {' '}in expenses cannot be covered by
-                  projected income. Withdrawals from savings
-                  are not included in this simulation.
+                  {' '}{t("in expenses cannot be covered by projected income. Withdrawals from savings are not included in this simulation.")}
                 </p>
 
               </div>
             )}
 
             <p className="mt-5 text-xs leading-relaxed text-muted">
-              This simulation does not include interest,
-              investment returns, taxes, or unexpected
-              expenses. Results are estimates, not guarantees.
+              {t("This simulation does not include interest, investment returns, taxes, or unexpected expenses. Results are estimates, not guarantees.")}
             </p>
 
           </AnimatedCard>
@@ -598,12 +592,11 @@ export default function ProjectionPage() {
 
             <div>
               <h2 className="text-lg font-bold text-navy">
-                Financial Milestones
+                {t("Financial Milestones")}
               </h2>
 
               <p className="text-xs text-muted">
-                Discover when you could reach key
-                savings milestones.
+                {t("Discover when you could reach key savings milestones.")}
               </p>
             </div>
 
@@ -633,10 +626,10 @@ export default function ProjectionPage() {
 
                   <span className="text-xs font-medium text-muted">
                     {milestone.month === 0
-                      ? 'Already Reached'
+                      ? t("Already Reached")
                       : milestone.reached
-                        ? 'Projected'
-                        : 'Not Reached'}
+                        ? t("Projected")
+                        : t("Not Reached")}
                   </span>
 
                 </div>
@@ -647,10 +640,10 @@ export default function ProjectionPage() {
 
                 <p className="mt-2 text-sm font-medium text-secondary">
                   {milestone.month === 0
-                    ? 'Initial balance'
+                    ? t("Initial balance")
                     : milestone.month !== null
-                      ? `Month ${milestone.month}`
-                      : 'Outside projection period'}
+                      ? t("Month {{number}}", { number: milestone.month })
+                      : t("Outside projection period")}
                 </p>
 
               </div>

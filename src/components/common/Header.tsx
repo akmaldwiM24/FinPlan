@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
@@ -19,6 +20,8 @@ const allNavigationItems = [
 ]
 
 export default function Header() {
+  const { t } = useTranslation()
+
     const profile = useSettingsStore(
   (state) => state.profile
 )
@@ -45,11 +48,11 @@ const initials = getProfileInitials(profile)
             type="button"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setIsMenuOpen((previous) => !previous)}
+            aria-label={isMenuOpen ? t("Close menu") : t("Open menu")}
             aria-expanded={isMenuOpen}
             aria-controls="mobile-navigation"
-            className="rounded-xl bg-ice p-2.5 text-primary lg:hidden"
+            className="shrink-0 rounded-xl bg-ice p-2.5 text-primary lg:hidden"
           >
             {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </motion.button>
@@ -58,19 +61,19 @@ const initials = getProfileInitials(profile)
           <div className="min-w-0">
 
             <div className="hidden items-center gap-1 text-xs text-muted sm:flex">
-              <span>Workspace</span>
+              <span>{t("Workspace")}</span>
               <ChevronRight size={14} />
-              <span>{currentPage}</span>
+              <span>{t(currentPage)}</span>
             </div>
 
             <motion.h2
-              key={currentPage}
+              key={t(currentPage)}
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25 }}
               className="truncate text-lg font-bold text-navy sm:mt-1 sm:text-xl"
             >
-              {currentPage}
+              {t(currentPage)}
             </motion.h2>
 
           </div>
@@ -83,13 +86,13 @@ const initials = getProfileInitials(profile)
             {initials}
           </div>
 
-          <div className="hidden sm:block">
-            <p className="text-sm font-semibold text-navy">
-              {profile.displayName || 'FinPlan User'}
+          <div className="hidden max-w-48 sm:block">
+            <p className="truncate text-sm font-semibold text-navy">
+              {profile.displayName || t("FinPlan User")}
             </p>
 
-            <p className="mt-0.5 text-xs text-muted">
-              {profile.workspaceName || 'Personal Workspace'}
+            <p className="mt-0.5 truncate text-xs text-muted">
+              {!profile.workspaceName || profile.workspaceName === 'Personal Workspace' ? t('Personal Workspace') : profile.workspaceName}
             </p>
           </div>
 
@@ -101,7 +104,7 @@ const initials = getProfileInitials(profile)
         {isMenuOpen && (
           <motion.nav
             id="mobile-navigation"
-            aria-label="Mobile navigation"
+            aria-label={t("Mobile navigation")}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -127,8 +130,8 @@ const initials = getProfileInitials(profile)
                       }`
                     }
                   >
-                    <Icon size={20} strokeWidth={1.8} />
-                    <span>{item.label}</span>
+                    <Icon size={20} strokeWidth={1.8} className="shrink-0" />
+                    <span>{t(item.label)}</span>
                   </NavLink>
                 )
               })}

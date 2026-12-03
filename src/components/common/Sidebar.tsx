@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { NavLink } from 'react-router-dom'
 import { Sparkles } from 'lucide-react'
@@ -7,6 +8,8 @@ import {
 } from '../../constants/navigation'
 
 export default function Sidebar() {
+  const { t } = useTranslation()
+
   const SettingsIcon = settingsItem.icon
 
   return (
@@ -28,10 +31,10 @@ export default function Sidebar() {
       {/* Navigation */}
       <div className="mt-12">
         <p className="mb-4 px-3 text-xs font-semibold tracking-widest text-light-blue">
-          WORKSPACE
+          {t("WORKSPACE")}
         </p>
 
-        <nav aria-label="Main navigation" className="space-y-2">
+        <nav aria-label={t("Main navigation")} className="space-y-2">
           {navigationItems.map((item) => {
             const Icon = item.icon
 
@@ -50,8 +53,8 @@ export default function Sidebar() {
                   }`
                 }
               >
-                <Icon size={20} strokeWidth={1.8} />
-                <span>{item.label}</span>
+                <Icon size={20} strokeWidth={1.8} className="shrink-0" />
+                <span>{t(item.label)}</span>
               </NavLink>
             )
           })}
@@ -72,8 +75,8 @@ export default function Sidebar() {
             }`
           }
         >
-          <SettingsIcon size={20} strokeWidth={1.8} />
-          <span>{settingsItem.label}</span>
+          <SettingsIcon size={20} strokeWidth={1.8} className="shrink-0" />
+          <span>{t(settingsItem.label)}</span>
         </NavLink>
       </div>
 
@@ -83,11 +86,11 @@ export default function Sidebar() {
           <Sparkles size={24} className="text-sky" />
 
           <h3 className="mt-3 font-bold">
-            Plan smarter.
+            {t("Plan smarter.")}
           </h3>
 
           <p className="mt-2 text-xs leading-relaxed text-light-blue">
-            Small steps today, a better future tomorrow.
+            {t("Small steps today, a better future tomorrow.")}
           </p>
         </div>
 

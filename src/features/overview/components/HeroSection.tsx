@@ -1,9 +1,12 @@
+import { useTranslation } from 'react-i18next'
 
 import { motion } from 'motion/react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 export default function HeroSection() {
+  const { t } = useTranslation()
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 15 }}
@@ -30,18 +33,16 @@ export default function HeroSection() {
           <Sparkles size={15} className="text-light-blue" />
 
           <span className="text-xs font-medium text-light-blue">
-            Your Financial Workspace
+            {t("Your Financial Workspace")}
           </span>
         </div>
 
         <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl">
-          Plan your future.
+          {t("Plan your future.")}
         </h1>
 
         <p className="mt-4 max-w-lg text-sm leading-relaxed text-ice md:text-base">
-          Take control of your money, plan your spending,
-          grow your savings, and turn your financial goals
-          into reality.
+          {t("Take control of your money, plan your spending, grow your savings, and turn your financial goals into reality.")}
         </p>
 
         <motion.div
@@ -53,7 +54,7 @@ export default function HeroSection() {
             to="/salary-planner"
             className="inline-flex items-center gap-3 rounded-xl bg-ice px-5 py-3 text-sm font-bold text-primary transition-colors hover:bg-light-blue"
           >
-            Create your plan
+            {t("Create your plan")}
             <ArrowRight size={18} />
           </Link>
         </motion.div>

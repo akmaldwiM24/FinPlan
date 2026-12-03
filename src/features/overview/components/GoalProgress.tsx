@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { Link } from 'react-router-dom'
 import {
@@ -14,6 +15,8 @@ import { useGoalStore } from '../../../stores/useGoalStore'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 export default function GoalProgress() {
+  const { t } = useTranslation()
+
   const goals = useGoalStore((state) => state.goals)
   const reduceMotion = useReducedMotion()
 
@@ -39,11 +42,11 @@ export default function GoalProgress() {
 
           <div>
             <h2 className="text-lg font-bold text-navy">
-              Goal Progress
+              {t("Goal Progress")}
             </h2>
 
             <p className="text-xs text-muted">
-              Track your financial milestones.
+              {t("Track your financial milestones.")}
             </p>
           </div>
 
@@ -53,7 +56,7 @@ export default function GoalProgress() {
           to="/goals"
           className="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:text-accent"
         >
-          View All
+          {t("View All")}
           <ArrowRight size={15} />
         </Link>
 
@@ -68,12 +71,11 @@ export default function GoalProgress() {
           </div>
 
           <h3 className="mt-5 font-bold text-navy">
-            Your future starts here
+            {t("Your future starts here")}
           </h3>
 
           <p className="mx-auto mt-2 max-w-60 text-xs leading-relaxed text-muted">
-            Create your first financial goal and start
-            turning your plans into reality.
+            {t("Create your first financial goal and start turning your plans into reality.")}
           </p>
 
           <Link
@@ -81,7 +83,7 @@ export default function GoalProgress() {
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-secondary"
           >
             <Plus size={17} />
-            Create a Goal
+            {t("Create a Goal")}
           </Link>
 
         </div>
@@ -91,7 +93,7 @@ export default function GoalProgress() {
           {/* Goal Summary */}
           <div className="rounded-xl bg-ice p-4">
             <p className="text-xs text-secondary">
-              Completed Goals
+              {t("Completed Goals")}
             </p>
 
             <p className="mt-1 text-2xl font-extrabold text-navy">
@@ -181,12 +183,12 @@ export default function GoalProgress() {
                   </span>
 
                   <span className="text-muted">
-                    of {formatCurrency(goal.targetAmount)}
+                    {t("of")}{' '} {formatCurrency(goal.targetAmount)}
                   </span>
                 </div>
 
                 <p className="mt-3 text-xs text-muted">
-                  {formatCurrency(remainingAmount)} remaining
+                  {formatCurrency(remainingAmount)} {' '}{t("remaining")}
                 </p>
 
               </div>

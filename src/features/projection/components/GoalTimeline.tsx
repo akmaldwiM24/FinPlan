@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
@@ -48,6 +49,8 @@ export default function GoalTimeline({
   projectionData,
   totalMonths,
 }: GoalTimelineProps) {
+  const { t } = useTranslation()
+
   const goals = useGoalStore(
     (state) => state.goals
   )
@@ -91,24 +94,24 @@ export default function GoalTimeline({
 
   const summaryItems = [
     {
-      label: 'Active Goals',
+      label: t("Active Goals"),
       value: String(activeGoals.length),
       icon: Target,
     },
     {
-      label: 'Projected Completion',
+      label: t("Projected Completion"),
       value:
         `${projectedCompleted.length} / ${activeGoals.length}`,
       icon: Trophy,
     },
     {
-      label: 'All Goals Reached',
+      label: t("All Goals Reached"),
       value:
         activeGoals.length === 0
-          ? 'No active goals'
+          ? t("No active goals")
           : finalCompletionMonth !== null
-            ? `${finalCompletionMonth} months`
-            : 'Outside period',
+            ? t("{{number}} months", { number: finalCompletionMonth })
+            : t("Outside period"),
       icon: Clock,
     },
   ]
@@ -135,12 +138,11 @@ export default function GoalTimeline({
 
           <div>
             <h2 className="text-lg font-bold text-navy">
-              Goal Timeline
+              {t("Goal Timeline")}
             </h2>
 
             <p className="mt-1 text-xs text-muted">
-              See when your financial goals
-              could be achieved.
+              {t("See when your financial goals could be achieved.")}
             </p>
           </div>
 
@@ -150,7 +152,7 @@ export default function GoalTimeline({
           to="/goals"
           className="inline-flex items-center gap-2 text-xs font-semibold text-secondary hover:text-accent"
         >
-          Manage Goals
+          {t("Manage Goals")}
           <ArrowRight size={16} />
         </Link>
 
@@ -166,19 +168,18 @@ export default function GoalTimeline({
           />
 
           <h3 className="mt-4 font-bold text-navy">
-            No financial goals yet
+            {t("No financial goals yet")}
           </h3>
 
           <p className="mt-2 text-sm text-muted">
-            Create a goal to see its projected
-            completion timeline.
+            {t("Create a goal to see its projected completion timeline.")}
           </p>
 
           <Link
             to="/goals"
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-bold text-white"
           >
-            Create a Goal
+            {t("Create a Goal")}
             <ArrowRight size={16} />
           </Link>
 
@@ -228,17 +229,15 @@ export default function GoalTimeline({
 
               <div>
                 <p className="font-bold">
-                  Goal Allocation Adjusted
+                  {t("Goal Allocation Adjusted")}
                 </p>
 
                 <p className="mt-1">
-                  Some monthly allocations exceed
-                  your simulated savings capacity.
-                  Higher-priority goals are funded first.
+                  {t("Some monthly allocations exceed your simulated savings capacity. Higher-priority goals are funded first.")}
                 </p>
 
                 <p className="mt-2 font-semibold">
-                  Total allocation shortfall:{' '}
+                  {t("Total allocation shortfall:")}{' '}
                   {formatCurrency(
                     totalAllocationShortfall
                   )}
@@ -252,12 +251,11 @@ export default function GoalTimeline({
           <div className="mt-8">
 
             <h3 className="text-sm font-bold text-navy">
-              Projected Completion Timeline
+              {t("Projected Completion Timeline")}
             </h3>
 
             <p className="mt-1 text-xs text-muted">
-              Based on your current simulation
-              over {totalMonths} months.
+              {t("Based on your current simulation over")}{' '} {totalMonths} {' '}{t("months.")}
             </p>
 
             <div className="mt-5 space-y-5">
@@ -296,17 +294,17 @@ export default function GoalTimeline({
                         </p>
 
                         <span className={`rounded-md px-2 py-1 text-[10px] font-semibold capitalize ${priorityStyles[goal.priority]}`}>
-                          {goal.priority}
+                          {t(goal.priority)}
                         </span>
 
                       </div>
 
                       <span className="text-xs font-semibold text-secondary">
                         {alreadyCompleted
-                          ? 'Completed'
+                          ? t("Completed")
                           : isProjected
-                            ? `Month ${completionMonth}`
-                            : 'Outside period'}
+                            ? t("Month {{number}}", { number: completionMonth })
+                            : t("Outside period")}
                       </span>
 
                     </div>
@@ -372,7 +370,7 @@ export default function GoalTimeline({
           <div className="mt-8 border-t border-ice pt-6">
 
             <h3 className="text-sm font-bold text-navy">
-              Goal Projection Details
+              {t("Goal Projection Details")}
             </h3>
 
             <div className="mt-4 overflow-x-auto">
@@ -383,12 +381,12 @@ export default function GoalTimeline({
                   <tr className="bg-background text-xs text-muted">
 
                     {[
-                      'Goal',
-                      'Target',
-                      'Actual Savings',
-                      'Projected Savings',
-                      'Monthly Allocation',
-                      'Est. Completion',
+                      t("Goal"),
+                      t("Target"),
+                      t("Actual Savings"),
+                      t("Projected Savings"),
+                      t("Monthly Allocation"),
+                      t("Est. Completion"),
                     ].map((heading, index) => (
                       <th
                         key={heading}
@@ -445,7 +443,7 @@ export default function GoalTimeline({
 
                       <td className="whitespace-nowrap px-4 py-4 font-medium text-secondary">
                         {item.completionMonth === null
-                          ? 'Outside period'
+                          ? t("Outside period")
                           : getEstimatedDate(
                               item.completionMonth
                             )}
@@ -468,7 +466,7 @@ export default function GoalTimeline({
             <div className="rounded-2xl bg-navy p-5 text-white">
 
               <p className="text-xs text-light-blue">
-                Projected Goal Contributions
+                {t("Projected Goal Contributions")}
               </p>
 
               <p className="mt-2 text-2xl font-extrabold">
@@ -476,7 +474,7 @@ export default function GoalTimeline({
               </p>
 
               <p className="mt-2 text-xs text-light-blue">
-                New savings allocated to your goals
+                {t("New savings allocated to your goals")}
               </p>
 
             </div>
@@ -484,7 +482,7 @@ export default function GoalTimeline({
             <div className="rounded-2xl border border-ice bg-background p-5">
 
               <p className="text-xs text-muted">
-                Projected Unallocated Savings
+                {t("Projected Unallocated Savings")}
               </p>
 
               <p className="mt-2 text-2xl font-extrabold text-primary">
@@ -492,7 +490,7 @@ export default function GoalTimeline({
               </p>
 
               <p className="mt-2 text-xs text-muted">
-                New savings not assigned to any goal
+                {t("New savings not assigned to any goal")}
               </p>
 
             </div>
@@ -500,12 +498,7 @@ export default function GoalTimeline({
           </div>
 
           <p className="mt-5 text-xs leading-relaxed text-muted">
-            This timeline is a simulation based on
-            your actual goal balances, monthly
-            allocations, priorities, and projected
-            savings capacity. It does not modify
-            your actual savings or include purchases
-            and withdrawals.
+            {t("This timeline is a simulation based on your actual goal balances, monthly allocations, priorities, and projected savings capacity. It does not modify your actual savings or include purchases and withdrawals.")}
           </p>
 
         </>

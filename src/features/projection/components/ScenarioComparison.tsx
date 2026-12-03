@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useState } from 'react'
 
@@ -61,18 +62,20 @@ const inputClass =
 export default function ScenarioComparison({
   settings,
 }: ScenarioComparisonProps) {
+  const { t } = useTranslation()
+
   const reduceMotion = useReducedMotion()
 
   const [scenarios, setScenarios] = useState<Scenario[]>([
     {
       id: 'balanced',
-      name: 'Balanced',
+      name: t('Balanced'),
       savingsPercentage: 50,
       color: scenarioColors[0],
     },
     {
       id: 'aggressive',
-      name: 'Aggressive',
+      name: t('Aggressive'),
       savingsPercentage: 80,
       color: scenarioColors[1],
     },
@@ -81,7 +84,7 @@ export default function ScenarioComparison({
   // Current simulation as baseline
   const baseline: Scenario = {
     id: 'baseline',
-    name: 'Current Simulation',
+    name: t('Current Simulation'),
     savingsPercentage: settings.savingsPercentage,
     color: '#04202E',
   }
@@ -144,7 +147,7 @@ export default function ScenarioComparison({
       ...previous,
       {
         id: crypto.randomUUID(),
-        name: `Scenario ${previous.length + 1}`,
+        name: t('Scenario {{number}}', { number: previous.length + 1 }),
         savingsPercentage: 40,
         color: availableColor ?? '#64748B',
       },
@@ -189,11 +192,11 @@ export default function ScenarioComparison({
 
           <div>
             <h2 className="text-lg font-bold text-navy">
-              Scenario Comparison
+              {t("Scenario Comparison")}
             </h2>
 
             <p className="mt-1 text-xs text-muted">
-              Explore different savings strategies.
+              {t("Explore different savings strategies.")}
             </p>
           </div>
         </div>
@@ -207,7 +210,7 @@ export default function ScenarioComparison({
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-secondary disabled:opacity-50"
         >
           <Plus size={17} />
-          Add Scenario
+          {t("Add Scenario")}
         </motion.button>
 
       </div>
@@ -217,7 +220,7 @@ export default function ScenarioComparison({
 
         <div>
           <p className="text-xs text-muted">
-            Monthly Income
+            {t("Monthly Income")}
           </p>
 
           <p className="mt-1 text-sm font-bold text-primary">
@@ -227,7 +230,7 @@ export default function ScenarioComparison({
 
         <div>
           <p className="text-xs text-muted">
-            Monthly Expenses
+            {t("Monthly Expenses")}
           </p>
 
           <p className="mt-1 text-sm font-bold text-primary">
@@ -237,11 +240,11 @@ export default function ScenarioComparison({
 
         <div>
           <p className="text-xs text-muted">
-            Projection Period
+            {t("Projection Period")}
           </p>
 
           <p className="mt-1 text-sm font-bold text-primary">
-            {settings.years} years
+            {settings.years} {' '}{t("years")}
           </p>
         </div>
 
@@ -305,7 +308,7 @@ export default function ScenarioComparison({
                   ) : (
                     <input
                       type="text"
-                      aria-label="Scenario name"
+                      aria-label={t("Scenario name")}
                       maxLength={40}
                       value={scenario.name}
                       onChange={(e) =>
@@ -320,7 +323,7 @@ export default function ScenarioComparison({
                   {!isBaseline && (
                     <button
                       type="button"
-                      aria-label={`Delete ${scenario.name}`}
+                      aria-label={t("Delete {{name}}", { name: scenario.name })}
                       onClick={() =>
                         removeScenario(scenario.id)
                       }
@@ -336,7 +339,7 @@ export default function ScenarioComparison({
                 <div className="mt-5 flex items-center justify-between gap-3">
 
                   <p className="text-xs text-muted">
-                    Savings Target
+                    {t("Savings Target")}
                   </p>
 
                   <p className="text-xl font-extrabold text-primary">
@@ -351,7 +354,7 @@ export default function ScenarioComparison({
                   <>
                     <input
                       type="range"
-                      aria-label={`${scenario.name} savings percentage`}
+                      aria-label={t("{{name}} savings percentage", { name: scenario.name })}
                       min={0}
                       max={100}
                       step={1}
@@ -368,7 +371,7 @@ export default function ScenarioComparison({
 
                     <input
                       type="number"
-                      aria-label={`${scenario.name} custom percentage`}
+                      aria-label={t("{{name}} custom percentage", { name: scenario.name })}
                       min={0}
                       max={100}
                       step="any"
@@ -389,8 +392,7 @@ export default function ScenarioComparison({
                   </>
                 ) : (
                   <p className="mt-3 text-xs leading-relaxed text-muted">
-                    This scenario follows your current
-                    simulation settings.
+                    {t("This scenario follows your current simulation settings.")}
                   </p>
                 )}
 
@@ -399,7 +401,7 @@ export default function ScenarioComparison({
 
                   <div>
                     <p className="text-xs text-muted">
-                      Target Monthly Savings
+                      {t("Target Monthly Savings")}
                     </p>
 
                     <p className="mt-1 text-sm font-bold text-navy">
@@ -409,7 +411,7 @@ export default function ScenarioComparison({
 
                   <div>
                     <p className="text-xs text-muted">
-                      Feasible Monthly Savings
+                      {t("Feasible Monthly Savings")}
                     </p>
 
                     <p className="mt-1 text-sm font-bold text-primary">
@@ -428,8 +430,7 @@ export default function ScenarioComparison({
                     />
 
                     <span>
-                      Target exceeds available savings
-                      capacity in the first month.
+                      {t("Target exceeds available savings capacity in the first month.")}
                     </span>
 
                   </div>
@@ -447,11 +448,11 @@ export default function ScenarioComparison({
       <div className="mt-8 border-t border-ice pt-6">
 
         <h3 className="font-bold text-navy">
-          Projected Savings Comparison
+          {t("Projected Savings Comparison")}
         </h3>
 
         <p className="mt-1 text-xs text-muted">
-          Compare projected balances over the selected period.
+          {t("Compare projected balances over the selected period.")}
         </p>
 
         <div className="mt-6 h-80 min-w-0">
@@ -504,7 +505,7 @@ export default function ScenarioComparison({
                   formatCurrency(Number(value ?? 0))
                 }
                 labelFormatter={(label) =>
-                  `Month ${label}`
+                  t("Month {{number}}", { number: label })
                 }
                 contentStyle={{
                   borderRadius: '12px',
@@ -524,7 +525,7 @@ export default function ScenarioComparison({
                   dataKey={scenario.id}
                   name={
                     scenario.name.trim() ||
-                    'Unnamed Scenario'
+                    t("Unnamed Scenario")
                   }
                   stroke={scenario.color}
                   strokeWidth={
@@ -554,23 +555,23 @@ export default function ScenarioComparison({
             <tr className="bg-background text-xs text-muted">
 
               <th className="px-4 py-4 font-semibold">
-                Scenario
+                {t("Scenario")}
               </th>
 
               <th className="px-4 py-4 font-semibold">
-                Savings Target
+                {t("Savings Target")}
               </th>
 
               <th className="px-4 py-4 text-right font-semibold">
-                Projected Balance
+                {t("Projected Balance")}
               </th>
 
               <th className="px-4 py-4 text-right font-semibold">
-                vs. Current
+                {t("vs. Current")}
               </th>
 
               <th className="px-4 py-4 text-right font-semibold">
-                Savings Shortfall
+                {t("Savings Shortfall")}
               </th>
 
             </tr>
@@ -602,7 +603,7 @@ export default function ScenarioComparison({
 
                       <span className="font-semibold text-navy">
                         {scenario.name.trim() ||
-                          'Unnamed Scenario'}
+                          t("Unnamed Scenario")}
                       </span>
 
                     </div>
@@ -630,7 +631,7 @@ export default function ScenarioComparison({
                   }`}>
 
                     {scenario.id === 'baseline'
-                      ? 'Baseline'
+                      ? t("Baseline")
                       : `${difference > 0 ? '+' : ''}${formatCurrency(difference)}`}
 
                   </td>
@@ -671,14 +672,14 @@ export default function ScenarioComparison({
 
           <div>
             <p className="text-xs text-light-blue">
-              Highest Projected Balance
+              {t("Highest Projected Balance")}
             </p>
 
             <p className="mt-1 font-bold">
               {highestScenarios.map(
                 (scenario) =>
                   scenario.name.trim() ||
-                  'Unnamed Scenario'
+                  t("Unnamed Scenario")
               ).join(', ')}
             </p>
           </div>
@@ -689,18 +690,14 @@ export default function ScenarioComparison({
         </p>
 
         <p className="mt-2 text-xs leading-relaxed text-light-blue">
-          Projected balance after {settings.years * 12}{' '}
-          months under the selected assumptions.
+          {t("Projected balance after")}{' '} {settings.years * 12}{' '}
+          {t("months under the selected assumptions.")}
         </p>
 
       </motion.div>
 
       <p className="mt-4 text-xs leading-relaxed text-muted">
-        All scenarios use the same income, expenses,
-        initial balance, annual growth, and projection
-        period. A higher projected balance does not
-        necessarily mean a more suitable financial plan.
-        Withdrawals from savings are not included.
+        {t("All scenarios use the same income, expenses, initial balance, annual growth, and projection period. A higher projected balance does not necessarily mean a more suitable financial plan. Withdrawals from savings are not included.")}
       </p>
 
     </AnimatedCard>

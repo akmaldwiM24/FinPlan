@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -47,6 +48,8 @@ const inputClass =
   'w-full rounded-xl border border-ice bg-background px-4 py-3 text-sm font-medium text-navy outline-none transition-colors focus:border-accent'
 
 export default function SalaryPlannerPage() {
+  const { t } = useTranslation()
+
   const navigate = useNavigate()
 
   const {
@@ -176,19 +179,19 @@ export default function SalaryPlannerPage() {
 
   const summaryItems = [
     {
-      label: 'Monthly Income',
+      label: t("Monthly Income"),
       value: previewIncome,
     },
     {
-      label: 'Planned Savings',
+      label: t("Planned Savings"),
       value: plannedSavings,
     },
     {
-      label: 'Living Budget',
+      label: t("Living Budget"),
       value: livingBudget,
     },
     {
-      label: 'Estimated Expenses',
+      label: t("Estimated Expenses"),
       value: totalExpenses,
     },
   ]
@@ -206,12 +209,11 @@ export default function SalaryPlannerPage() {
         <Wallet size={32} className="text-sky" />
 
         <h1 className="mt-4 text-3xl font-extrabold">
-          Salary Planner
+          {t("Salary Planner")}
         </h1>
 
         <p className="mt-3 text-sm leading-relaxed text-light-blue">
-          Give every rupiah a purpose.
-          Build a monthly financial plan that works for you.
+          {t("Give every rupiah a purpose. Build a monthly financial plan that works for you.")}
         </p>
       </motion.section>
 
@@ -232,17 +234,17 @@ export default function SalaryPlannerPage() {
 
               <div>
                 <h2 className="text-lg font-bold text-navy">
-                  Monthly Income
+                  {t("Monthly Income")}
                 </h2>
 
                 <p className="text-xs text-muted">
-                  Enter your take-home salary.
+                  {t("Enter your take-home salary.")}
                 </p>
               </div>
             </div>
 
             <label className="mt-6 block text-sm font-medium text-navy">
-              Net Monthly Salary (Rp)
+              {t("Net Monthly Salary (Rp)")}
 
               <input
                 type="number"
@@ -260,7 +262,7 @@ export default function SalaryPlannerPage() {
 
             {!validIncome && (
               <p className="mt-2 text-xs text-danger">
-                Enter a valid monthly income greater than zero.
+                {t("Enter a valid monthly income greater than zero.")}
               </p>
             )}
           </AnimatedCard>
@@ -269,11 +271,11 @@ export default function SalaryPlannerPage() {
           <AnimatedCard hover={false} delay={0.1}>
 
             <h2 className="text-lg font-bold text-navy">
-              Savings Strategy
+              {t("Savings Strategy")}
             </h2>
 
             <p className="mt-1 text-xs text-muted">
-              Choose how you want to allocate your income.
+              {t("Choose how you want to allocate your income.")}
             </p>
 
             <div className="mt-5 space-y-3">
@@ -302,11 +304,11 @@ export default function SalaryPlannerPage() {
 
                     <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-bold text-navy">
-                        {strategy.title}
+                        {t(strategy.title)}
                       </h3>
 
                       <p className="mt-1 text-xs text-muted">
-                        {strategy.description}
+                        {t(strategy.description)}
                       </p>
                     </div>
 
@@ -332,7 +334,7 @@ export default function SalaryPlannerPage() {
                 className="mt-6"
               >
                 <p className="mb-3 text-sm font-semibold text-navy">
-                  Choose your allocation
+                  {t("Choose your allocation")}
                 </p>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -362,7 +364,7 @@ export default function SalaryPlannerPage() {
 
                       {suggestedPlan === plan && (
                         <p className="mt-2 text-xs font-medium">
-                          Suggested
+                          {t("Suggested")}
                         </p>
                       )}
                     </motion.button>
@@ -372,8 +374,8 @@ export default function SalaryPlannerPage() {
 
                 <p className="mt-4 text-xs leading-relaxed text-muted">
                   {suggestedPlan !== undefined
-                    ? `The ${suggestedPlan}% preset covers your current planned expenses. Review any additional spending before choosing.`
-                    : 'None of these presets covers your current planned expenses. Try a custom allocation.'}
+                    ? t("The {{rate}}% preset covers your current planned expenses. Review any additional spending before choosing.", { rate: suggestedPlan })
+                    : t("None of these presets covers your current planned expenses. Try a custom allocation.")}
                 </p>
               </motion.div>
             )}
@@ -386,7 +388,7 @@ export default function SalaryPlannerPage() {
                 className="mt-6"
               >
                 <label className="block text-sm font-medium text-navy">
-                  Savings Percentage (%)
+                  {t("Savings Percentage (%)")}
 
                   <input
                     type="number"
@@ -404,7 +406,7 @@ export default function SalaryPlannerPage() {
 
                 <input
                   type="range"
-                  aria-label="Savings percentage"
+                  aria-label={t("Savings percentage")}
                   min={0}
                   max={100}
                   step={1}
@@ -434,7 +436,7 @@ export default function SalaryPlannerPage() {
                 className="mt-6"
               >
                 <label className="block text-sm font-medium text-navy">
-                  Monthly Savings Amount (Rp)
+                  {t("Monthly Savings Amount (Rp)")}
 
                   <input
                     type="number"
@@ -454,8 +456,7 @@ export default function SalaryPlannerPage() {
 
             {!validSavings && (
               <p className="mt-3 text-xs text-danger">
-                Enter a valid savings allocation that does
-                not exceed your monthly income.
+                {t("Enter a valid savings allocation that does not exceed your monthly income.")}
               </p>
             )}
 
@@ -469,11 +470,11 @@ export default function SalaryPlannerPage() {
           <AnimatedCard hover={false} delay={0.2}>
 
             <h2 className="text-lg font-bold text-navy">
-              Your Plan Summary
+              {t("Your Plan Summary")}
             </h2>
 
             <p className="mt-1 text-xs text-muted">
-              Preview your monthly allocation in real time.
+              {t("Preview your monthly allocation in real time.")}
             </p>
 
             {/* Allocation Donut */}
@@ -497,7 +498,7 @@ export default function SalaryPlannerPage() {
                   </p>
 
                   <p className="mt-1 text-xs text-muted">
-                    Savings Rate
+                    {t("Savings Rate")}
                   </p>
 
                 </div>
@@ -509,12 +510,12 @@ export default function SalaryPlannerPage() {
             <div className="flex flex-wrap justify-center gap-5 text-xs text-muted">
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-secondary" />
-                Savings
+                {t("Savings")}
               </div>
 
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-light-blue" />
-                Living Budget
+                {t("Living Budget")}
               </div>
             </div>
 
@@ -541,7 +542,7 @@ export default function SalaryPlannerPage() {
             {/* Remaining Budget */}
             <div className="mt-6 rounded-2xl bg-navy p-5 text-white">
               <p className="text-xs text-light-blue">
-                Remaining Budget
+                {t("Remaining Budget")}
               </p>
 
               <p className={`mt-2 text-2xl font-extrabold tabular-nums ${
@@ -566,15 +567,14 @@ export default function SalaryPlannerPage() {
                     <AlertTriangle size={18} className="shrink-0" />
 
                     <span>
-                      Your plan has a deficit of{' '}
-                      {formatCurrency(Math.abs(remainingBudget))}.
-                      Consider reducing savings or expenses.
+                      {t("Your plan has a deficit of")}{' '}
+                      {formatCurrency(Math.abs(remainingBudget))}{t(". Consider reducing savings or expenses.")}
                     </span>
                   </>
                 ) : (
                   <>
                     <CheckCircle size={18} className="shrink-0" />
-                    <span>Your planned expenses are covered.</span>
+                    <span>{t("Your planned expenses are covered.")}</span>
                   </>
                 )}
               </div>
@@ -583,7 +583,7 @@ export default function SalaryPlannerPage() {
             {/* Annual Projection */}
             <div className="mt-5 rounded-xl bg-background p-4">
               <p className="text-xs text-muted">
-                Projected Savings in 12 Months
+                {t("Projected Savings in 12 Months")}
               </p>
 
               <p className="mt-2 text-xl font-extrabold text-secondary">
@@ -591,7 +591,7 @@ export default function SalaryPlannerPage() {
               </p>
 
               <p className="mt-2 text-xs leading-relaxed text-muted">
-                Assumes the same monthly savings contribution.
+                {t("Assumes the same monthly savings contribution.")}
               </p>
             </div>
 
@@ -603,7 +603,7 @@ export default function SalaryPlannerPage() {
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-secondary disabled:opacity-50"
             >
               <Save size={18} />
-              Save Plan
+              {t("Save Plan")}
             </motion.button>
 
           </AnimatedCard>

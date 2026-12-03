@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 
 import { useState, useId } from 'react'
 import { TrendingUp } from 'lucide-react'
@@ -25,6 +26,8 @@ const periods = [
 ]
 
 export default function SavingsProjection() {
+  const { t } = useTranslation()
+
   const [selectedPeriod, setSelectedPeriod] = useState(12)
 
   const gradientId = useId()
@@ -61,11 +64,11 @@ export default function SavingsProjection() {
 
           <div>
             <h2 className="text-lg font-bold text-navy">
-              Savings Projection
+              {t("Savings Projection")}
             </h2>
 
             <p className="text-xs text-muted">
-              See how your savings could grow.
+              {t("See how your savings could grow.")}
             </p>
           </div>
         </div>
@@ -90,7 +93,7 @@ export default function SavingsProjection() {
                   : 'text-muted hover:bg-ice'
               }`}
             >
-              {period.label}
+              {t(period.label)}
             </motion.button>
           ))}
 
@@ -100,7 +103,7 @@ export default function SavingsProjection() {
       {/* Projected Amount */}
       <div className="mt-7">
         <p className="text-sm text-muted">
-          Projected Total Savings
+          {t("Projected Total Savings")}
         </p>
 
         <motion.p
@@ -114,7 +117,7 @@ export default function SavingsProjection() {
         </motion.p>
 
         <p className="mt-2 text-xs font-medium text-secondary">
-          {formatCurrency(monthlySavings)} per month
+          {formatCurrency(monthlySavings)} {' '}{t("per month")}
         </p>
       </div>
 
@@ -191,7 +194,7 @@ export default function SavingsProjection() {
                 formatCurrency(Number(value ?? 0))
               }
               labelFormatter={(label) =>
-                `Month ${String(label).replace('M', '')}`
+                t("Month {{number}}", { number: String(label).replace('M', '') })
               }
               contentStyle={{
                 borderRadius: '12px',
@@ -202,7 +205,7 @@ export default function SavingsProjection() {
 
             <Area
               type="linear"
-              name="Projected Savings"
+              name={t("Projected Savings")}
               dataKey="savings"
               stroke="#1786B4"
               strokeWidth={3}
@@ -221,7 +224,7 @@ export default function SavingsProjection() {
 
         <div className="rounded-xl bg-background p-4">
           <p className="text-xs text-muted">
-            Monthly Savings
+            {t("Monthly Savings")}
           </p>
 
           <p className="mt-2 text-sm font-bold text-primary">
@@ -231,19 +234,18 @@ export default function SavingsProjection() {
 
         <div className="rounded-xl bg-background p-4">
           <p className="text-xs text-muted">
-            Projection Period
+            {t("Projection Period")}
           </p>
 
           <p className="mt-2 text-sm font-bold text-primary">
-            {selectedPeriod} months
+            {selectedPeriod} {' '}{t("months")}
           </p>
         </div>
 
       </div>
 
       <p className="mt-4 text-xs leading-relaxed text-muted">
-        This projection assumes a consistent monthly
-        contribution, excluding interest and investment returns.
+        {t("This projection assumes a consistent monthly contribution, excluding interest and investment returns.")}
       </p>
 
     </AnimatedCard>
