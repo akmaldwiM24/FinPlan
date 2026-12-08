@@ -1,145 +1,58 @@
+import { NavLink } from 'react-router-dom'
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
-import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
-import { ChevronRight, Menu, X } from 'lucide-react'
-import { motion, AnimatePresence } from 'motion/react'
-import {
-  useSettingsStore,
-  getProfileInitials,
-} from '../../stores/useSettingsStore'
-
-import {
-  navigationItems,
-  settingsItem,
-} from '../../constants/navigation'
-
-const allNavigationItems = [
-  ...navigationItems,
-  settingsItem,
-]
+import Brand from './Brand'
+import { navigationItems, settingsItem } from '../../constants/navigation'
+import { getProfileInitials, useSettingsStore } from '../../stores/useSettingsStore'
 
 export default function Header() {
   const { t } = useTranslation()
-
-    const profile = useSettingsStore(
-  (state) => state.profile
-)
-
-const initials = getProfileInitials(profile)
-  const location = useLocation()
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-
-  const currentPage =
-    allNavigationItems.find(
-      (item) => item.path === location.pathname
-    )?.label ?? 'Overview'
+  const profile = useSettingsStore(state => state.profile)
+  const reduceMotion = useReducedMotion()
+  const SettingsIcon = settingsItem.icon
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ice bg-surface/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-ice bg-surface">
+      <div className="mx-auto grid min-h-16 max-w-[80rem] grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-7 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
+        <NavLink to="/" end className="w-fit rounded-xl"><Brand /></NavLink>
+        <nav aria-label={t('Main navigation')}
+          className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t border-ice bg-surface px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:static lg:flex lg:justify-center lg:gap-1 lg:border-0 lg:p-0">
+          <LayoutGroup id="finplan-navigation">
+            {navigationItems.map(({ label, shortLabel, path, icon: Icon }) => (
+              <NavLink key={path} to={path} end={path === '/'} aria-label={t(label)}
+                className={({ isActive }) =>
+                  `relative isolate flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[10px] leading-tight font-semibold lg:flex-row lg:gap-2 lg:px-3 lg:text-sm ${
+                    isActive ? 'text-primary' : 'text-muted hover:bg-background hover:text-primary'
+                  }`
+                }>
+                {({ isActive }) => (
+                  <>
+                    {isActive && <motion.span layoutId={reduceMotion ? undefined : 'active-tab'}
+                      transition={{ type: 'spring', duration: 0.28, bounce: 0 }}
+                      className="absolute inset-0 -z-10 rounded-xl bg-ice" />}
+                    <Icon aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0" />
+                    <span className="whitespace-nowrap">{t(shortLabel)}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </LayoutGroup>
+        </nav>
 
-      <div className="flex min-h-20 items-center justify-between gap-4 px-4 md:px-6 lg:px-8">
-
-        {/* Left Section */}
-        <div className="flex min-w-0 items-center gap-4">
-
-          {/* Mobile Menu Button */}
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setIsMenuOpen((previous) => !previous)}
-            aria-label={isMenuOpen ? t("Close menu") : t("Open menu")}
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-navigation"
-            className="shrink-0 rounded-xl bg-ice p-2.5 text-primary lg:hidden"
-          >
-            {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
-          </motion.button>
-
-          {/* Page Information */}
-          <div className="min-w-0">
-
-            <div className="hidden items-center gap-1 text-xs text-muted sm:flex">
-              <span>{t("Workspace")}</span>
-              <ChevronRight size={14} />
-              <span>{t(currentPage)}</span>
-            </div>
-
-            <motion.h2
-              key={t(currentPage)}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="truncate text-lg font-bold text-navy sm:mt-1 sm:text-xl"
-            >
-              {t(currentPage)}
-            </motion.h2>
-
-          </div>
-        </div>
-
-        {/* Right Section */}
-        <div className="flex shrink-0 items-center gap-3">
-
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-ice font-bold text-primary">
-            {initials}
-          </div>
-
-          <div className="hidden max-w-48 sm:block">
-            <p className="truncate text-sm font-semibold text-navy">
-              {profile.displayName || t("FinPlan User")}
-            </p>
-
-            <p className="mt-0.5 truncate text-xs text-muted">
-              {!profile.workspaceName || profile.workspaceName === 'Personal Workspace' ? t('Personal Workspace') : profile.workspaceName}
-            </p>
-          </div>
-
+        <div className="flex items-center justify-end gap-2">
+          {profile.displayName && <div className="hidden items-center gap-2 sm:flex">
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-ice text-xs font-bold text-primary">
+              {getProfileInitials(profile)}
+            </span>
+            <span className="hidden max-w-24 truncate text-xs font-semibold xl:block text-navy">{profile.displayName}</span>
+          </div>}
+          <NavLink to={settingsItem.path} aria-label={t(settingsItem.label)}
+            className={({ isActive }) => `grid size-11 shrink-0 place-items-center rounded-xl text-primary ${isActive ? 'bg-ice' : 'hover:bg-background'}`}>
+            <SettingsIcon size={19} strokeWidth={1.75} aria-hidden="true" />
+          </NavLink>
         </div>
       </div>
-
-      {/* Mobile Navigation */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.nav
-            id="mobile-navigation"
-            aria-label={t("Mobile navigation")}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="overflow-hidden border-t border-ice lg:hidden"
-          >
-            <div className="space-y-1 p-4">
-              {allNavigationItems.map((item) => {
-                const Icon = item.icon
-
-                return (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    end={item.path === '/'}
-                    onClick={() => setIsMenuOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-xl px-4 py-3
-                      text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-primary text-white'
-                          : 'text-primary hover:bg-ice'
-                      }`
-                    }
-                  >
-                    <Icon size={20} strokeWidth={1.8} className="shrink-0" />
-                    <span>{t(item.label)}</span>
-                  </NavLink>
-                )
-              })}
-            </div>
-          </motion.nav>
-        )}
-      </AnimatePresence>
-
     </header>
   )
 }

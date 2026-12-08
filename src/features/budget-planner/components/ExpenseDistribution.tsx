@@ -1,3 +1,4 @@
+import { payPeriod } from '../../../utils/financeCalculator'
 import { useTranslation } from 'react-i18next'
 
 import { ChartPie } from 'lucide-react'
@@ -14,6 +15,7 @@ import {
 import AnimatedCard from '../../../components/ui/AnimatedCard'
 import { useFinanceStore } from '../../../stores/useFinanceStore'
 import { calculateExpense } from '../../../utils/financeCalculator'
+import { expenseCategories } from '../../../types/finance'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 const chartColors = [
@@ -27,6 +29,8 @@ const chartColors = [
 ]
 
 export default function ExpenseDistribution() {
+  const payday = useFinanceStore(state => state.payday)
+  const period = payPeriod(payday)
   const { t } = useTranslation()
 
   const expenses = useFinanceStore(
@@ -39,15 +43,18 @@ export default function ExpenseDistribution() {
 
   const reduceMotion = useReducedMotion()
 
-  const chartData = expenses
-    .map((expense, index) => ({
-      id: expense.id,
-      name: expense.name.trim() || t("Unnamed Expense"),
-      value: calculateExpense(
-        expense,
-        weeksPerMonth
-      ).monthly,
-      color: chartColors[index % chartColors.length],
+  const categoryTotals = new Map<string, number>()
+  for (const expense of expenses) {
+    const category = expense.category ?? 'Other'
+    const amount = calculateExpense(expense, weeksPerMonth, period).monthly
+    categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + amount)
+  }
+  const chartData = expenseCategories
+    .map((category, index) => ({
+      id: category,
+      name: t(category),
+      value: categoryTotals.get(category) ?? 0,
+      color: chartColors[index],
     }))
     .filter((expense) => expense.value > 0)
     .sort((a, b) => b.value - a.value)

@@ -1,39 +1,31 @@
+import { lazy } from 'react'
 
 import { Routes, Route, Navigate } from 'react-router-dom'
 
 import MainLayout from '../layouts/MainLayout'
 
 import OverviewPage from '../features/overview/OverviewPage'
-import SalaryPlannerPage from '../features/salary-planner/SalaryPlannerPage'
-import BudgetPlannerPage from '../features/budget-planner/BudgetPlannerPage'
-import GoalsPage from '../features/goals/GoalsPage'
-import ProjectionPage from '../features/projection/ProjectionPage'
-import SettingsPage from '../features/settings/SettingsPage'
 import OnboardingPage from '../features/onboarding/OnboardingPage'
 import { useSettingsStore } from '../stores/useSettingsStore'
 
+const SalaryPlannerPage = lazy(() => import('../features/salary-planner/SalaryPlannerPage'))
+const BudgetPlannerPage = lazy(() => import('../features/budget-planner/BudgetPlannerPage'))
+const GoalsPage = lazy(() => import('../features/goals/GoalsPage'))
+const ProjectionPage = lazy(() => import('../features/projection/ProjectionPage'))
+const SettingsPage = lazy(() => import('../features/settings/SettingsPage'))
+
 export default function AppRoutes() {
-    const hasCompletedOnboarding = useSettingsStore(
-  (state) => state.hasCompletedOnboarding
-)
+  const hasCompletedOnboarding = useSettingsStore(state => state.hasCompletedOnboarding)
 
-if (!hasCompletedOnboarding) {
-  return (
-    <Routes>
-      <Route
-        path="/onboarding"
-        element={<OnboardingPage />}
-      />
+  if (!hasCompletedOnboarding) {
+    return (
+      <Routes>
+        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="*" element={<Navigate to="/onboarding" replace />} />
+      </Routes>
+    )
+  }
 
-      <Route
-        path="*"
-        element={
-          <Navigate to="/onboarding" replace />
-        }
-      />
-    </Routes>
-  )
-}
   return (
     <Routes>
       <Route path="/" element={<MainLayout />}>

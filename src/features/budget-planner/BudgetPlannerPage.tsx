@@ -1,9 +1,12 @@
+import PageIntro from '../../components/ui/PageIntro'
+import FeatureDetails from '../../components/ui/FeatureDetails'
+import { payPeriod } from '../../utils/financeCalculator'
 import { useTranslation } from 'react-i18next'
 
+import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 
 import {
-  ChartPie,
   Wallet,
   WalletCards,
   ReceiptText,
@@ -23,6 +26,9 @@ import { useFinanceStore } from '../../stores/useFinanceStore'
 import { calculateFinance } from '../../utils/financeCalculator'
 
 export default function BudgetPlannerPage() {
+  const payday = useFinanceStore(state => state.payday)
+  const period = payPeriod(payday)
+  const reserve = useFinanceStore(state => state.reserve)
   const { t } = useTranslation()
 
   const {
@@ -36,11 +42,12 @@ export default function BudgetPlannerPage() {
     livingBudget,
     totalExpenses,
     remainingBudget,
+    savingsCapacity,
   } = calculateFinance(
     monthlyIncome,
     savingsPercentage,
     expenses,
-    weeksPerMonth
+    weeksPerMonth, period, reserve
   )
 
   const utilization =
@@ -50,21 +57,21 @@ export default function BudgetPlannerPage() {
 
   const summaryItems = [
     {
-      title: t("Living Budget"),
-      amount: livingBudget,
-      description: t("Available for monthly expenses"),
+      title: t("Monthly Income"),
+      amount: monthlyIncome,
+      description: t("What you receive each payday"),
       icon: Wallet,
     },
     {
       title: t("Planned Expenses"),
       amount: totalExpenses,
-      description: t("{{number}} expense categories", { number: expenses.length }),
+      description: t("Food, transport and bills you entered"),
       icon: ReceiptText,
     },
     {
-      title: t("Remaining Budget"),
-      amount: remainingBudget,
-      description: t("Available after planned expenses"),
+      title: t("Savings capacity"),
+      amount: savingsCapacity,
+      description: t("Salary left after expenses and cash buffer"),
       icon: WalletCards,
     },
   ]
@@ -72,33 +79,18 @@ export default function BudgetPlannerPage() {
   return (
     <div className="space-y-8">
 
-      {/* Hero Section */}
-      <motion.section
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-navy to-secondary p-7 text-white md:p-9"
-      >
+      <PageIntro title={t("Budget Planner")}
+        description={t("Add what you spend on things like food, transport and bills. FinPlan adds it up until your next payday.")} />
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 -z-10 h-72 w-72 rounded-full bg-sky/20"
-        />
-
-        <ChartPie size={32} className="text-sky" />
-
-        <h1 className="mt-4 text-3xl font-extrabold">
-          {t("Budget Planner")}
-        </h1>
-
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-light-blue">
-          {t("Spend intentionally. Live comfortably. Understand where your money goes and stay within your monthly budget.")}
-        </p>
-
-      </motion.section>
+      <ScrollReveal>
+        <ExpensePlanner />
+      </ScrollReveal>
+      <Link to="/salary-planner" className="inline-flex rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-secondary">
+        {t("Choose how much to save")}
+      </Link>
 
       {/* Financial Summary */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
 
         {summaryItems.map((item, index) => (
           <SummaryCard
@@ -111,7 +103,9 @@ export default function BudgetPlannerPage() {
           />
         ))}
 
-        {/* Budget Utilization Card */}
+      </section>
+
+      <FeatureDetails title={t("See expense breakdown and charts")}>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -147,29 +141,14 @@ export default function BudgetPlannerPage() {
 
         </motion.div>
 
-      </section>
-
-      {/* Budget Analytics */}
-      <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-
-        <BudgetHealth
-          livingBudget={livingBudget}
-          totalExpenses={totalExpenses}
-        />
-
-        <ExpenseDistribution />
-
-      </section>
-
-      {/* Expense Management */}
-      <ScrollReveal>
-        <ExpensePlanner />
-      </ScrollReveal>
-
-      {/* Detailed Breakdown */}
-      <ScrollReveal>
-        <ExpenseBreakdown />
-      </ScrollReveal>
+        <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+          <BudgetHealth livingBudget={livingBudget} totalExpenses={totalExpenses} />
+          <ExpenseDistribution />
+        </section>
+        <ScrollReveal>
+          <ExpenseBreakdown />
+        </ScrollReveal>
+      </FeatureDetails>
 
     </div>
   )

@@ -16,6 +16,7 @@ import {
 
 import AnimatedCard from '../../../components/ui/AnimatedCard'
 import { useFinanceStore } from '../../../stores/useFinanceStore'
+import { payPeriod, calculateFinance } from '../../../utils/financeCalculator'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 const periods = [
@@ -33,12 +34,13 @@ export default function SavingsProjection() {
   const gradientId = useId()
   const reduceMotion = useReducedMotion()
 
-  const { monthlyIncome, savingsPercentage } =
+  const { monthlyIncome, savingsPercentage, expenses, weeksPerMonth, payday, reserve } =
     useFinanceStore()
 
-  const monthlySavings = Math.round(
-    monthlyIncome * (savingsPercentage / 100)
+  const { savingsCapacity, plannedSavings } = calculateFinance(
+    monthlyIncome, savingsPercentage, expenses, weeksPerMonth, payPeriod(payday), reserve
   )
+  const monthlySavings = Math.min(plannedSavings, savingsCapacity)
 
   const projectedSavings =
     monthlySavings * selectedPeriod

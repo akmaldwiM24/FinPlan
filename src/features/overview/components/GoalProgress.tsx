@@ -12,6 +12,7 @@ import { motion, useReducedMotion } from 'motion/react'
 
 import AnimatedCard from '../../../components/ui/AnimatedCard'
 import { useGoalStore } from '../../../stores/useGoalStore'
+import { calculateGoal } from '../../../utils/goalCalculator'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 export default function GoalProgress() {
@@ -103,22 +104,7 @@ export default function GoalProgress() {
 
           {/* Goal List */}
           {displayedGoals.map((goal) => {
-            const progress =
-              goal.targetAmount > 0
-                ? Math.min(
-                    100,
-                    Math.max(
-                      0,
-                      (goal.savedAmount /
-                        goal.targetAmount) * 100
-                    )
-                  )
-                : 0
-
-            const remainingAmount = Math.max(
-              0,
-              goal.targetAmount - goal.savedAmount
-            )
+            const { progress, remainingAmount, estimatedMonths } = calculateGoal(goal)
 
             return (
               <div
@@ -150,6 +136,11 @@ export default function GoalProgress() {
 
                 </div>
 
+                {estimatedMonths !== null && estimatedMonths > 0 && (
+                  <p className="mt-2 text-sm text-muted">
+                    {t("At this allocation: {{count}} pay cycles", { count: estimatedMonths })}
+                  </p>
+                )}
                 {/* Animated Progress Bar */}
                 <div
                   role="progressbar"

@@ -6,7 +6,7 @@ export interface ProjectionSettings {
   savingsPercentage: number
   annualSalaryGrowth: number
   annualExpenseGrowth: number
-  years: number
+  months: number
 }
 
 export interface ProjectionPoint {
@@ -22,7 +22,7 @@ export interface ProjectionPoint {
 export function calculateProjection(
   settings: ProjectionSettings
 ) {
-  const totalMonths = settings.years * 12
+  const totalMonths = settings.months
 
   let balance = settings.initialBalance
   let totalContribution = 0

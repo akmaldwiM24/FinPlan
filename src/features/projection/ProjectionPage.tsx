@@ -1,3 +1,7 @@
+import PageIntro from '../../components/ui/PageIntro'
+import FeatureDetails from '../../components/ui/FeatureDetails'
+import { payPeriod } from '../../utils/financeCalculator'
+import { CurrencyInput } from '../../components/ui/CurrencyInput'
 import { useTranslation } from 'react-i18next'
 
 import { useState, useMemo, useId } from 'react'
@@ -5,8 +9,6 @@ import { useState, useMemo, useId } from 'react'
 import {
   TrendingUp,
   SlidersHorizontal,
-  Wallet,
-  PiggyBank,
   Flag,
   CheckCircle,
   RotateCcw,
@@ -21,15 +23,15 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts'
 
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '../../components/ui/chart'
 import AnimatedCard from '../../components/ui/AnimatedCard'
 import ScrollReveal from '../../components/ui/ScrollReveal'
 
-import SummaryCard from '../overview/components/SummaryCard'
+import AnimatedAmount from '../../components/ui/AnimatedAmount'
 
+import { useGoalStore } from '../../stores/useGoalStore'
 import { useFinanceStore } from '../../stores/useFinanceStore'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { calculateFinance } from '../../utils/financeCalculator'
@@ -50,6 +52,9 @@ const inputClass =
   'mt-2 w-full rounded-xl border border-ice bg-background px-4 py-3 text-sm font-medium text-navy outline-none transition-colors focus:border-accent'
 
 export default function ProjectionPage() {
+  const payday = useFinanceStore(state => state.payday)
+  const period = payPeriod(payday)
+  const reserve = useFinanceStore(state => state.reserve)
   const { t } = useTranslation()
 
   const {
@@ -66,23 +71,28 @@ export default function ProjectionPage() {
     monthlyIncome,
     savingsPercentage,
     expenses,
-    weeksPerMonth
+    weeksPerMonth, period, reserve
   )
 
-  // Default simulation settings
-  const getDefaultSettings = (): ProjectionSettings => ({
-    initialBalance: 0,
+  const goals = useGoalStore(state => state.goals)
+  const startingSavings = goals.reduce((sum, goal) => sum + goal.savedAmount, 0)
+  const [overrides, setOverrides] = useState<Partial<ProjectionSettings>>({})
+  const [horizon, setHorizon] = useState('12')
+  const [customMonths, setCustomMonths] = useState('12')
+  const chosenMonths = Number(customMonths)
+  const validCustomMonths = Number.isInteger(chosenMonths) && chosenMonths >= 1 && chosenMonths <= 120
+  const months = horizon === 'custom' ? (validCustomMonths ? chosenMonths : 12) : Number(horizon)
+
+  const settings = useMemo<ProjectionSettings>(() => ({
+    initialBalance: startingSavings,
     monthlyIncome,
-    monthlyExpenses: totalExpenses,
+    monthlyExpenses: totalExpenses + reserve,
     savingsPercentage,
     annualSalaryGrowth: 0,
     annualExpenseGrowth: 0,
-    years: 3,
-  })
-
-  // Local simulation state
-  const [settings, setSettings] =
-    useState<ProjectionSettings>(getDefaultSettings)
+    ...overrides,
+    months,
+  }), [startingSavings, monthlyIncome, totalExpenses, reserve, savingsPercentage, overrides, months])
 
   // Update simulation without modifying Zustand
   const updateSetting = (
@@ -91,14 +101,16 @@ export default function ProjectionPage() {
   ) => {
     if (!Number.isFinite(value)) return
 
-    setSettings((previous) => ({
+    setOverrides((previous) => ({
       ...previous,
       [key]: Math.max(0, value),
     }))
   }
 
   const handleReset = () => {
-    setSettings(getDefaultSettings())
+    setOverrides({})
+    setHorizon('12')
+    setCustomMonths('12')
   }
 
   // Financial simulation
@@ -130,62 +142,14 @@ export default function ProjectionPage() {
   return (
     <div className="space-y-8">
 
-      {/* Hero Section */}
-      <motion.section
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-navy to-secondary p-7 text-white md:p-9"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 -z-10 h-72 w-72 rounded-full bg-sky/20"
-        />
-
-        <TrendingUp size={32} className="text-sky" />
-
-        <h1 className="mt-4 text-3xl font-extrabold">
-          {t("Financial Projection")}
-        </h1>
-
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-light-blue">
-          {t("See your future. Plan with confidence. Explore different financial possibilities without changing your current plan.")}
-        </p>
-      </motion.section>
-
-      {/* Financial Summary */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-
-        <SummaryCard
-          title={t("Initial Balance")}
-          amount={settings.initialBalance}
-          description={t("Your starting savings balance")}
-          icon={Wallet}
-        />
-
-        <SummaryCard
-          title={t("Total Contributions")}
-          amount={result.totalContribution}
-          description={t("Over {{number}} months", { number: result.totalMonths })}
-          icon={PiggyBank}
-          delay={0.1}
-        />
-
-        <SummaryCard
-          title={t("Projected Balance")}
-          amount={result.finalBalance}
-          description={t("Estimated ending savings balance")}
-          icon={TrendingUp}
-          delay={0.2}
-        />
-
-      </section>
+      <PageIntro title={t("Financial Projection")}
+        description={t("See how much you could save if you keep following your current plan.")} />
 
       {/* Main Simulation */}
-      <section className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
+      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
 
         {/* Simulation Settings */}
-        <div className="min-w-0 xl:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
 
           <AnimatedCard hover={false}>
 
@@ -219,161 +183,165 @@ export default function ProjectionPage() {
 
             </div>
 
-            {/* Currency Inputs */}
-            <div className="mt-6 space-y-4">
-
-              {currencyFields.map((field) => (
-                <label
-                  key={field.key}
-                  className="block text-sm font-medium text-navy"
-                >
-                  {field.label}
-
-                  <input
-                    type="number"
-                    min={0}
-                    max={10000000000}
-                    step={1}
-                    value={settings[field.key]}
-                    onChange={(e) =>
-                      updateSetting(
-                        field.key,
-                        Math.min(
-                          10000000000,
-                          Math.floor(
-                            Number(e.target.value) || 0
-                          )
-                        )
-                      )
-                    }
-                    className={inputClass}
-                  />
-                </label>
-              ))}
-
-            </div>
-
             {/* Projection Period */}
             <label className="mt-5 block text-sm font-medium text-navy">
               {t("Projection Period")}
 
-              <select
-                value={settings.years}
-                onChange={(e) =>
-                  updateSetting(
-                    'years',
-                    Number(e.target.value)
-                  )
-                }
-                className={inputClass}
-              >
-                {[1, 2, 3, 5, 10].map((year) => (
-                  <option key={year} value={year}>
-                    {year} {year === 1 ? t("year") : t("years")}
-                  </option>
+              <select value={horizon} onChange={event => setHorizon(event.target.value)} className={inputClass}>
+                {[3, 6, 12].map(months => (
+                  <option key={months} value={months}>{t("{{number}} months", { number: months })}</option>
                 ))}
+                <option value="custom">{t("Choose months")}</option>
               </select>
             </label>
-
-            {/* Savings Target */}
-            <div className="mt-6">
-
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="projection-savings"
-                  className="text-sm font-medium text-navy"
-                >
-                  {t("Savings Target")}
-                </label>
-
-                <span className="text-xl font-extrabold text-primary">
-                  {Number(
-                    settings.savingsPercentage.toFixed(2)
-                  )}%
-                </span>
-              </div>
-
-              <input
-                id="projection-savings"
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={settings.savingsPercentage}
-                onChange={(e) =>
-                  updateSetting(
-                    'savingsPercentage',
-                    Number(e.target.value)
-                  )
-                }
-                className="mt-4 w-full accent-secondary"
-              />
-
-              <div className="mt-2 flex justify-between text-xs text-muted">
-                <span>0%</span>
-                <span>50%</span>
-                <span>100%</span>
-              </div>
-
-            </div>
-
-            {/* Annual Growth Settings */}
-            <div className="mt-6 space-y-4 border-t border-ice pt-6">
-
-              <h3 className="text-sm font-bold text-navy">
-                {t("Annual Growth Assumptions")}
-              </h3>
-
-              <label className="block text-sm font-medium text-navy">
-                {t("Salary Growth (%)")}
-
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={settings.annualSalaryGrowth}
-                  onChange={(e) =>
-                    updateSetting(
-                      'annualSalaryGrowth',
-                      Math.min(100, Number(e.target.value))
-                    )
-                  }
-                  className={inputClass}
-                />
+            {horizon === 'custom' && (
+              <label className="mt-4 block text-sm font-medium text-navy">
+                {t("Number of months (1–120)")}
+                <input type="number" min={1} max={120} step={1} className={inputClass} value={customMonths}
+                  aria-invalid={!validCustomMonths}
+                  onChange={event => setCustomMonths(event.target.value)} />
+                {!validCustomMonths && <span className="mt-1 block text-xs text-danger">
+                  {t("Enter 1 to 120 months. Showing 12 months for now.")}
+                </span>}
               </label>
+            )}
+            <p className="mt-3 text-xs text-muted">{t("Uses your saved plans and money already saved toward goals. Any changes made here are for this estimate.")}</p>
 
-              <label className="block text-sm font-medium text-navy">
-                {t("Expense Growth (%)")}
+            <div className="mt-5">
+              <FeatureDetails title={t("Change the numbers in this estimate")}>
+                {/* Currency Inputs */}
+                <div className="mt-6 space-y-4">
 
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={settings.annualExpenseGrowth}
-                  onChange={(e) =>
-                    updateSetting(
-                      'annualExpenseGrowth',
-                      Math.min(100, Number(e.target.value))
-                    )
-                  }
-                  className={inputClass}
-                />
-              </label>
+                  {currencyFields.map((field) => (
+                    <label
+                      key={field.key}
+                      className="block text-sm font-medium text-navy"
+                    >
+                      {field.label}
 
-              <p className="text-xs leading-relaxed text-muted">
-                {t("Income and expenses are adjusted every 12 months based on these assumptions.")}
-              </p>
+                      <CurrencyInput
+                        min={0}
+                        max={10000000000}
+                        value={settings[field.key]}
+                        onValueChange={(digits) =>
+                          updateSetting(
+                            field.key,
+                            Math.min(
+                              10000000000,
+                              Math.floor(
+                                Number(digits) || 0
+                              )
+                            )
+                          )
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+                  ))}
 
+                </div>
+
+                {/* Savings Target */}
+                <div className="mt-6">
+
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="projection-savings"
+                      className="text-sm font-medium text-navy"
+                    >
+                      {t("Savings Target")}
+                    </label>
+
+                    <span className="text-xl font-extrabold text-primary">
+                      {Number(
+                        settings.savingsPercentage.toFixed(2)
+                      )}%
+                    </span>
+                  </div>
+
+                  <input
+                    id="projection-savings"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={settings.savingsPercentage}
+                    onChange={(e) =>
+                      updateSetting(
+                        'savingsPercentage',
+                        Number(e.target.value)
+                      )
+                    }
+                    className="mt-4 w-full accent-secondary"
+                  />
+
+                  <div className="mt-2 flex justify-between text-xs text-muted">
+                    <span>0%</span>
+                    <span>50%</span>
+                    <span>100%</span>
+                  </div>
+
+                </div>
+
+                {/* Annual Growth Settings */}
+                <div className="mt-6 space-y-4 border-t border-ice pt-6">
+
+                  <h3 className="text-sm font-bold text-navy">
+                    {t("Annual Growth Assumptions")}
+                  </h3>
+
+                  <label className="block text-sm font-medium text-navy">
+                    {t("Salary Growth (%)")}
+
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={settings.annualSalaryGrowth}
+                      onChange={(e) =>
+                        updateSetting(
+                          'annualSalaryGrowth',
+                          Math.min(100, Number(e.target.value))
+                        )
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="block text-sm font-medium text-navy">
+                    {t("Expense Growth (%)")}
+
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={settings.annualExpenseGrowth}
+                      onChange={(e) =>
+                        updateSetting(
+                          'annualExpenseGrowth',
+                          Math.min(100, Number(e.target.value))
+                        )
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <p className="text-xs leading-relaxed text-muted">
+                    {t("Income and expenses are adjusted every 12 months based on these assumptions.")}
+                  </p>
+
+                </div>
+
+              </FeatureDetails>
             </div>
-
           </AnimatedCard>
 
         </div>
 
         {/* Projection Result */}
-        <div className="min-w-0 space-y-5 xl:col-span-3">
+        <div className="min-w-0 space-y-5 lg:col-span-3">
 
           <AnimatedCard hover={false} delay={0.1}>
 
@@ -399,29 +367,26 @@ export default function ProjectionPage() {
                 {t("Projected Savings Balance")}
               </p>
 
-              <motion.p
-                key={result.finalBalance}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-                className="mt-2 break-words text-3xl font-extrabold tabular-nums"
-              >
-                {formatCurrency(result.finalBalance)}
-              </motion.p>
+              <p className="mt-2 break-words text-3xl font-extrabold tracking-tight tabular-nums">
+                <AnimatedAmount amount={result.finalBalance} />
+              </p>
 
               <p className="mt-3 text-xs text-light-blue">
                 {t("After")}{' '} {result.totalMonths} {' '}{t("months")}
               </p>
             </div>
 
+            <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-ice py-4">
+              <div><dt className="text-xs text-muted">{t("Initial Balance")}</dt><dd className="mt-1 break-words text-sm font-bold tabular-nums"><AnimatedAmount amount={settings.initialBalance} /></dd></div>
+              <div><dt className="text-xs text-muted">{t("Total Contributions")}</dt><dd className="mt-1 break-words text-sm font-bold tabular-nums"><AnimatedAmount amount={result.totalContribution} /></dd></div>
+            </dl>
+
             {/* Area Chart */}
             <div className="mt-6 h-80 min-w-0">
 
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
-              >
+              <ChartContainer config={{ balance: { label: t("Savings Balance"), color: 'var(--color-accent)' } }}>
                 <AreaChart
+                  accessibilityLayer
                   data={result.data}
                   margin={{
                     top: 10,
@@ -440,13 +405,13 @@ export default function ProjectionPage() {
                     >
                       <stop
                         offset="0%"
-                        stopColor="#4FB3DA"
+                        stopColor="var(--color-sky)"
                         stopOpacity={0.5}
                       />
 
                       <stop
                         offset="100%"
-                        stopColor="#4FB3DA"
+                        stopColor="var(--color-sky)"
                         stopOpacity={0.02}
                       />
                     </linearGradient>
@@ -454,7 +419,7 @@ export default function ProjectionPage() {
 
                   <CartesianGrid
                     vertical={false}
-                    stroke="#E1F2FA"
+                    stroke="var(--color-ice)"
                     strokeDasharray="4 4"
                   />
 
@@ -480,25 +445,15 @@ export default function ProjectionPage() {
                     }
                   />
 
-                  <Tooltip
-                    formatter={(value) =>
-                      formatCurrency(Number(value ?? 0))
-                    }
-                    labelFormatter={(label) =>
-                      t("Month {{number}}", { number: label })
-                    }
-                    contentStyle={{
-                      borderRadius: '12px',
-                      border: '1px solid #E1F2FA',
-                      fontSize: '12px',
-                    }}
-                  />
+                  <ChartTooltip content={<ChartTooltipContent
+                    labelFormatter={label => t("Month {{number}}", { number: label })}
+                  />} />
 
                   <Area
                     type="linear"
                     dataKey="balance"
                     name={t("Savings Balance")}
-                    stroke="#1786B4"
+                    stroke="var(--color-balance)"
                     strokeWidth={3}
                     fill={`url(#${gradientId})`}
                     isAnimationActive={!reduceMotion}
@@ -506,7 +461,7 @@ export default function ProjectionPage() {
                   />
 
                 </AreaChart>
-              </ResponsiveContainer>
+              </ChartContainer>
 
             </div>
 
@@ -566,94 +521,97 @@ export default function ProjectionPage() {
 
       </section>
 
-        {/* Scenario Comparison */}
+      <FeatureDetails title={t("Compare plans and see milestones")}>
+          {/* Scenario Comparison */}
+          <ScrollReveal>
+          <ScenarioComparison settings={settings} />
+          </ScrollReveal>
+
+          {/* Goal Timeline */}
+          <ScrollReveal>
+          <GoalTimeline
+              projectionData={result.data}
+              totalMonths={result.totalMonths}
+          />
+          </ScrollReveal>
+
+        {/* Financial Milestones */}
         <ScrollReveal>
-        <ScenarioComparison settings={settings} />
-        </ScrollReveal>
 
-        {/* Goal Timeline */}
-        <ScrollReveal>
-        <GoalTimeline
-            projectionData={result.data}
-            totalMonths={result.totalMonths}
-        />
-        </ScrollReveal>
+          <AnimatedCard hover={false}>
 
-      {/* Financial Milestones */}
-      <ScrollReveal>
+            <div className="flex items-center gap-3">
 
-        <AnimatedCard hover={false}>
+              <div className="rounded-xl bg-ice p-3 text-secondary">
+                <Flag size={23} />
+              </div>
 
-          <div className="flex items-center gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-navy">
+                  {t("Financial Milestones")}
+                </h2>
 
-            <div className="rounded-xl bg-ice p-3 text-secondary">
-              <Flag size={23} />
+                <p className="text-xs text-muted">
+                  {t("Discover when you could reach key savings milestones.")}
+                </p>
+              </div>
+
             </div>
 
-            <div>
-              <h2 className="text-lg font-bold text-navy">
-                {t("Financial Milestones")}
-              </h2>
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
-              <p className="text-xs text-muted">
-                {t("Discover when you could reach key savings milestones.")}
-              </p>
-            </div>
+              {milestones.map((milestone) => (
+                <div
+                  key={milestone.target}
+                  className={`rounded-2xl border p-5 ${
+                    milestone.reached
+                      ? 'border-light-blue bg-ice/40'
+                      : 'border-ice bg-background'
+                  }`}
+                >
 
-          </div>
+                  <div className="flex items-center justify-between">
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="rounded-xl bg-ice p-3 text-secondary">
+                      {milestone.reached ? (
+                        <CheckCircle size={22} />
+                      ) : (
+                        <Flag size={22} />
+                      )}
+                    </div>
 
-            {milestones.map((milestone) => (
-              <div
-                key={milestone.target}
-                className={`rounded-2xl border p-5 ${
-                  milestone.reached
-                    ? 'border-light-blue bg-ice/40'
-                    : 'border-ice bg-background'
-                }`}
-              >
+                    <span className="text-xs font-medium text-muted">
+                      {milestone.month === 0
+                        ? t("Already Reached")
+                        : milestone.reached
+                          ? t("Projected")
+                          : t("Not Reached")}
+                    </span>
 
-                <div className="flex items-center justify-between">
-
-                  <div className="rounded-xl bg-ice p-3 text-secondary">
-                    {milestone.reached ? (
-                      <CheckCircle size={22} />
-                    ) : (
-                      <Flag size={22} />
-                    )}
                   </div>
 
-                  <span className="text-xs font-medium text-muted">
+                  <p className="mt-5 text-xl font-extrabold text-navy">
+                    {formatCurrency(milestone.target)}
+                  </p>
+
+                  <p className="mt-2 text-sm font-medium text-secondary">
                     {milestone.month === 0
-                      ? t("Already Reached")
-                      : milestone.reached
-                        ? t("Projected")
-                        : t("Not Reached")}
-                  </span>
+                      ? t("Initial balance")
+                      : milestone.month !== null
+                        ? t("Month {{number}}", { number: milestone.month })
+                        : t("Outside projection period")}
+                  </p>
 
                 </div>
+              ))}
 
-                <p className="mt-5 text-xl font-extrabold text-navy">
-                  {formatCurrency(milestone.target)}
-                </p>
+            </div>
 
-                <p className="mt-2 text-sm font-medium text-secondary">
-                  {milestone.month === 0
-                    ? t("Initial balance")
-                    : milestone.month !== null
-                      ? t("Month {{number}}", { number: milestone.month })
-                      : t("Outside projection period")}
-                </p>
+          </AnimatedCard>
 
-              </div>
-            ))}
+        </ScrollReveal>
 
-          </div>
-
-        </AnimatedCard>
-
-      </ScrollReveal>
+      </FeatureDetails>
 
     </div>
   )

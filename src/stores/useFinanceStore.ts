@@ -11,7 +11,18 @@ import type { FinanceState } from '../types/finance'
 export const useFinanceStore = create<FinanceState>()(
     persist(
         (set) => ({
+            payday: 1,
+            reserve: 0,
+            setPayday: (day) => set({ payday: Math.max(1, Math.min(31, Math.trunc(day))) }),
+            setReserve: (amount) => set({ reserve: Math.max(0, Math.trunc(amount)) }),
             monthlyIncome: 0,
+            incomeSources: [],
+            emergencyMonths: 3,
+            setEmergencyMonths: (months) => {
+                if (Number.isInteger(months) && months >= 1 && months <= 12) {
+                    set({ emergencyMonths: months })
+                }
+            },
             savingsPercentage: 0,
             savingsMode: 'percentage',
             weeksPerMonth: 4,
@@ -19,13 +30,15 @@ export const useFinanceStore = create<FinanceState>()(
             expenses: [],
 
             // Save Salary Plan
-            setSalaryPlan: (income, percentage, mode) => {
+            setSalaryPlan: (income, percentage, mode, incomeSources) => {
                 if (
                     !Number.isSafeInteger(income) ||
                     income < 0 ||
                     !Number.isFinite(percentage) ||
                     percentage < 0 ||
-                    percentage > 100
+                    percentage > 100 ||
+                    incomeSources?.some(source => !Number.isSafeInteger(source.amount) || source.amount < 0) ||
+                    (incomeSources?.reduce((total, source) => total + source.amount, 0) ?? 0) > income
                 ) {
                     return
                 }
@@ -34,6 +47,7 @@ export const useFinanceStore = create<FinanceState>()(
                     monthlyIncome: income,
                     savingsPercentage: percentage,
                     savingsMode: mode,
+                    ...(incomeSources && { incomeSources }),
                 })
             },
 
@@ -103,6 +117,9 @@ export const useFinanceStore = create<FinanceState>()(
                         })
                         .map((template) => ({
                             ...template,
+                            weekdays: template.frequency === 'daily'
+                                ? (template.daysPerWeek === 7 ? [0,1,2,3,4,5,6] : [1,2,3,4,5])
+                                : undefined,
                             id: crypto.randomUUID(),
                             amount: 0,
                         }))
@@ -144,7 +161,11 @@ export const useFinanceStore = create<FinanceState>()(
             ),
 
             partialize: (state) => ({
+                payday: state.payday,
+                reserve: state.reserve,
                 monthlyIncome: state.monthlyIncome,
+                incomeSources: state.incomeSources,
+                emergencyMonths: state.emergencyMonths,
                 savingsPercentage: state.savingsPercentage,
                 savingsMode: state.savingsMode,
                 weeksPerMonth: state.weeksPerMonth,

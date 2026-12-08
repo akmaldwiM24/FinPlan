@@ -1,3 +1,7 @@
+import PageIntro from '../../components/ui/PageIntro'
+import FeatureDetails from '../../components/ui/FeatureDetails'
+import { payPeriod, sumIncomeSources } from '../../utils/financeCalculator'
+import { CurrencyInput } from '../../components/ui/CurrencyInput'
 import { useTranslation } from 'react-i18next'
 
 import { useState } from 'react'
@@ -8,7 +12,6 @@ import {
   Wallet,
   Sparkles,
   Percent,
-  Coins,
   Save,
   AlertTriangle,
   CheckCircle,
@@ -19,7 +22,7 @@ import { useFinanceStore } from '../../stores/useFinanceStore'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { calculateExpense } from '../../utils/financeCalculator'
 
-import type { SavingsMode } from '../../types/finance'
+import type { IncomeSource, SavingsMode } from '../../types/finance'
 
 const strategies = [
   {
@@ -34,12 +37,6 @@ const strategies = [
     description: 'Set your own savings percentage.',
     icon: Percent,
   },
-  {
-    id: 'amount',
-    title: 'Custom Amount',
-    description: 'Set an exact monthly savings amount.',
-    icon: Coins,
-  },
 ] as const
 
 const recommendedPlans = [50, 55, 60]
@@ -48,12 +45,16 @@ const inputClass =
   'w-full rounded-xl border border-ice bg-background px-4 py-3 text-sm font-medium text-navy outline-none transition-colors focus:border-accent'
 
 export default function SalaryPlannerPage() {
+  const payday = useFinanceStore(state => state.payday)
+  const period = payPeriod(payday)
+  const reserve = useFinanceStore(state => state.reserve)
   const { t } = useTranslation()
 
   const navigate = useNavigate()
 
   const {
     monthlyIncome,
+    incomeSources,
     savingsPercentage,
     savingsMode,
     expenses,
@@ -63,8 +64,10 @@ export default function SalaryPlannerPage() {
 
   // Local form state
   const [incomeInput, setIncomeInput] = useState(
-    String(monthlyIncome)
+    String(Math.max(0, monthlyIncome - sumIncomeSources(incomeSources)))
   )
+
+  const [sources, setSources] = useState(incomeSources)
 
   const [mode, setMode] =
     useState<SavingsMode>(savingsMode)
@@ -72,7 +75,7 @@ export default function SalaryPlannerPage() {
   const [recommended, setRecommended] = useState(
     recommendedPlans.includes(savingsPercentage)
       ? savingsPercentage
-      : 60
+      : 50
   )
 
   const [customPercentage, setCustomPercentage] =
@@ -85,10 +88,11 @@ export default function SalaryPlannerPage() {
   )
 
   // Income validation
-  const income = Number(incomeInput)
+  const primaryIncome = Number(incomeInput)
+  const income = primaryIncome + sumIncomeSources(sources)
 
   const validIncome =
-    incomeInput.trim() !== '' &&
+    Number.isSafeInteger(primaryIncome) && primaryIncome >= 0 &&
     Number.isSafeInteger(income) &&
     income > 0
 
@@ -137,14 +141,16 @@ export default function SalaryPlannerPage() {
   const totalExpenses = expenses.reduce(
     (total, expense) =>
       total +
-      calculateExpense(expense, weeksPerMonth).monthly,
+      calculateExpense(expense, weeksPerMonth, period).monthly,
     0
   )
 
   const remainingBudget =
-    livingBudget - totalExpenses
+    livingBudget - totalExpenses - reserve
 
   const yearlySavings = plannedSavings * 12
+
+  const afterExpenses = Math.max(0, previewIncome - totalExpenses - reserve)
 
   const hasDeficit = remainingBudget < 0
 
@@ -155,10 +161,10 @@ export default function SalaryPlannerPage() {
     .reverse()
     .find(
       (plan) =>
-        validIncome &&
+        validIncome && totalExpenses > 0 &&
         previewIncome -
           Math.round(previewIncome * plan / 100) >=
-          totalExpenses
+          totalExpenses + reserve
     )
 
   const handleSave = (
@@ -171,15 +177,20 @@ export default function SalaryPlannerPage() {
     setSalaryPlan(
       previewIncome,
       percentage,
-      mode
+      mode,
+      sources.map(source => ({ ...source, name: source.name.trim() }))
     )
 
-    navigate('/')
+    navigate(totalExpenses > 0 ? '/' : '/budget-planner')
+  }
+
+  function updateSource(id: string, updates: Partial<Pick<IncomeSource, 'name' | 'amount'>>) {
+    setSources(previous => previous.map(source => source.id === id ? { ...source, ...updates } : source))
   }
 
   const summaryItems = [
     {
-      label: t("Monthly Income"),
+      label: t("Total income per month"),
       value: previewIncome,
     },
     {
@@ -199,23 +210,8 @@ export default function SalaryPlannerPage() {
   return (
     <div className="space-y-6">
 
-      {/* Hero Section */}
-      <motion.section
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="rounded-3xl bg-linear-to-br from-navy to-secondary p-7 text-white md:p-9"
-      >
-        <Wallet size={32} className="text-sky" />
-
-        <h1 className="mt-4 text-3xl font-extrabold">
-          {t("Salary Planner")}
-        </h1>
-
-        <p className="mt-3 text-sm leading-relaxed text-light-blue">
-          {t("Give every rupiah a purpose. Build a monthly financial plan that works for you.")}
-        </p>
-      </motion.section>
+      <PageIntro title={t("Income and Savings")}
+        description={t("Enter your take-home income and decide how much to put aside each payday.")} />
 
       <form
         onSubmit={handleSave}
@@ -238,31 +234,56 @@ export default function SalaryPlannerPage() {
                 </h2>
 
                 <p className="text-xs text-muted">
-                  {t("Enter your take-home salary.")}
+                  {t("Start with regular income. Add side income if you have it.")}
                 </p>
               </div>
             </div>
 
             <label className="mt-6 block text-sm font-medium text-navy">
-              {t("Net Monthly Salary (Rp)")}
+              {t("Main monthly income (Rp)")}
 
-              <input
-                type="number"
-                min={1}
-                step={1}
-                required
+              <CurrencyInput
+                min={0}
                 value={incomeInput}
-                onChange={(e) =>
-                  setIncomeInput(e.target.value)
+                onValueChange={(digits) =>
+                  setIncomeInput(digits)
                 }
                 className={`${inputClass} mt-2`}
                 placeholder="4500000"
               />
             </label>
 
+            <div className="mt-4">
+              <FeatureDetails title={t("Add other income sources")}>
+                <p className="text-sm text-muted">{t("Use the monthly amount you expect to receive from each source.")}</p>
+                {sources.map((source, index) => (
+                  <div key={source.id} className="grid gap-2 rounded-xl bg-background p-3 sm:grid-cols-2">
+                    <label className="text-sm">
+                      {t("Income source {{number}}", { number: index + 1 })}
+                      <input value={source.name} maxLength={60} className={`${inputClass} mt-1`}
+                        onChange={event => updateSource(source.id, { name: event.target.value })} />
+                    </label>
+                    <label className="text-sm">
+                      {t("Monthly amount (Rp)")}
+                      <CurrencyInput value={source.amount || ''} placeholder="0" className={`${inputClass} mt-1`}
+                        onValueChange={value => updateSource(source.id, { amount: Number(value) })} />
+                    </label>
+                    <button type="button" className="justify-self-start text-sm font-semibold text-danger hover:underline"
+                      onClick={() => setSources(previous => previous.filter(item => item.id !== source.id))}>
+                      {t("Remove income source {{number}}", { number: index + 1 })}
+                    </button>
+                  </div>
+                ))}
+                <motion.button type="button" whileTap={{ scale: 0.97 }} className="rounded-xl bg-ice px-4 py-2 text-sm font-semibold text-primary"
+                  onClick={() => setSources(previous => [...previous, { id: crypto.randomUUID(), name: '', amount: 0 }])}>
+                  {t("Add income source")}
+                </motion.button>
+              </FeatureDetails>
+            </div>
+
             {!validIncome && (
               <p className="mt-2 text-xs text-danger">
-                {t("Enter a valid monthly income greater than zero.")}
+                {t("Enter at least one income amount above zero.")}
               </p>
             )}
           </AnimatedCard>
@@ -275,184 +296,205 @@ export default function SalaryPlannerPage() {
             </h2>
 
             <p className="mt-1 text-xs text-muted">
-              {t("Choose how you want to allocate your income.")}
+              {t("This amount covers your purchase goals and savings for later.")}
             </p>
 
-            <div className="mt-5 space-y-3">
+            <label className="mt-5 block text-sm font-medium text-navy">
+              {t("Monthly Savings Amount (Rp)")}
+              <CurrencyInput
+                min={0}
+                max={previewIncome}
+                required
+                value={mode === 'amount' ? customAmount : String(plannedSavings)}
+                onValueChange={digits => {
+                  setMode('amount')
+                  setCustomAmount(digits)
+                }}
+                className={`${inputClass} mt-2`}
+              />
+            </label>
 
-              {strategies.map((strategy) => {
-                const Icon = strategy.icon
-                const isActive = mode === strategy.id
+            {totalExpenses > 0 ? (
+              <div className="mt-4 rounded-xl bg-ice p-4 text-sm">
+                <p>{t("After expenses and your cash buffer, you can save up to {{amount}}.", { amount: formatCurrency(afterExpenses) })}</p>
+                <motion.button
+                  type="button"
+                  disabled={!validIncome}
+                  whileTap={{ scale: 0.97 }}
+                  className="mt-2 font-semibold text-primary underline disabled:opacity-50"
+                  onClick={() => {
+                    setMode('amount')
+                    setCustomAmount(String(afterExpenses))
+                  }}
+                >
+                  {t("Use this amount")}
+                </motion.button>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-muted">{t("Save your income first. Add expenses to see how much you can save.")}</p>
+            )}
 
-                return (
-                  <motion.button
-                    key={strategy.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.99 }}
-                    onClick={() => setMode(strategy.id)}
-                    className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-colors ${
-                      isActive
-                        ? 'border-accent bg-ice'
-                        : 'border-ice hover:bg-background'
-                    }`}
+            <div className="mt-5">
+              <FeatureDetails title={t("Set savings by percentage")}>
+                <div className="space-y-3">
+
+                  {strategies.map((strategy) => {
+                    const Icon = strategy.icon
+                    const isActive = mode === strategy.id
+
+                    return (
+                      <motion.button
+                        key={strategy.id}
+                        type="button"
+                        aria-pressed={isActive}
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.99 }}
+                        onClick={() => {
+                          if (strategy.id === 'percentage' && mode !== 'percentage') {
+                            setCustomPercentage(String(Number(percentage.toFixed(2))))
+                          }
+                          setMode(strategy.id)
+                        }}
+                        className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-colors ${
+                          isActive
+                            ? 'border-accent bg-ice'
+                            : 'border-ice hover:bg-background'
+                        }`}
+                      >
+                        <div className="shrink-0 rounded-xl bg-surface p-3 text-secondary">
+                          <Icon size={22} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-bold text-navy">
+                            {t(strategy.title)}
+                          </h3>
+
+                          <p className="mt-1 text-xs text-muted">
+                            {t(strategy.description)}
+                          </p>
+                        </div>
+
+                        <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          isActive
+                            ? 'border-accent bg-accent text-white'
+                            : 'border-muted/40'
+                        }`}>
+                          {isActive && <CheckCircle size={14} />}
+                        </div>
+
+                      </motion.button>
+                    )
+                  })}
+
+                </div>
+
+                {/* Recommended Mode */}
+                {mode === 'recommended' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-6"
                   >
-                    <div className="shrink-0 rounded-xl bg-surface p-3 text-secondary">
-                      <Icon size={22} />
+                    <p className="mb-3 text-sm font-semibold text-navy">
+                      {t("Choose your allocation")}
+                    </p>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+                      {recommendedPlans.map((plan) => (
+                        <motion.button
+                          key={plan}
+                          type="button"
+                          aria-pressed={recommended === plan}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => setRecommended(plan)}
+                          className={`rounded-2xl border p-4 text-center transition-colors ${
+                            recommended === plan
+                              ? 'border-primary bg-primary text-white'
+                              : 'border-ice bg-background text-navy'
+                          }`}
+                        >
+                          <p className="text-2xl font-extrabold">
+                            {plan}%
+                          </p>
+
+                          <p className="mt-2 text-xs font-semibold">
+                            {formatCurrency(
+                              previewIncome * plan / 100
+                            )}
+                          </p>
+
+                          {suggestedPlan === plan && (
+                            <p className="mt-2 text-xs font-medium">
+                              {t("Suggested")}
+                            </p>
+                          )}
+                        </motion.button>
+                      ))}
+
                     </div>
 
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-navy">
-                        {t(strategy.title)}
-                      </h3>
+                    <p className="mt-4 text-xs leading-relaxed text-muted">
+                      {totalExpenses === 0
+                        ? t("Add expenses before choosing a percentage.")
+                        : suggestedPlan !== undefined
+                        ? t("The {{rate}}% preset covers your current planned expenses. Review any additional spending before choosing.", { rate: suggestedPlan })
+                        : t("None of these presets covers your current planned expenses. Try a custom allocation.")}
+                    </p>
+                  </motion.div>
+                )}
 
-                      <p className="mt-1 text-xs text-muted">
-                        {t(strategy.description)}
-                      </p>
-                    </div>
+                {/* Custom Percentage Mode */}
+                {mode === 'percentage' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-6"
+                  >
+                    <label className="block text-sm font-medium text-navy">
+                      {t("Savings Percentage (%)")}
 
-                    <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                      isActive
-                        ? 'border-accent bg-accent text-white'
-                        : 'border-muted/40'
-                    }`}>
-                      {isActive && <CheckCircle size={14} />}
-                    </div>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step="any"
+                        required
+                        value={customPercentage}
+                        onChange={(e) =>
+                          setCustomPercentage(e.target.value)
+                        }
+                        className={`${inputClass} mt-2`}
+                      />
+                    </label>
 
-                  </motion.button>
-                )
-              })}
-
-            </div>
-
-            {/* Recommended Mode */}
-            {mode === 'recommended' && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6"
-              >
-                <p className="mb-3 text-sm font-semibold text-navy">
-                  {t("Choose your allocation")}
-                </p>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-                  {recommendedPlans.map((plan) => (
-                    <motion.button
-                      key={plan}
-                      type="button"
-                      aria-pressed={recommended === plan}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => setRecommended(plan)}
-                      className={`rounded-2xl border p-4 text-center transition-colors ${
-                        recommended === plan
-                          ? 'border-primary bg-primary text-white'
-                          : 'border-ice bg-background text-navy'
-                      }`}
-                    >
-                      <p className="text-2xl font-extrabold">
-                        {plan}%
-                      </p>
-
-                      <p className="mt-2 text-xs font-semibold">
-                        {formatCurrency(
-                          previewIncome * plan / 100
-                        )}
-                      </p>
-
-                      {suggestedPlan === plan && (
-                        <p className="mt-2 text-xs font-medium">
-                          {t("Suggested")}
-                        </p>
+                    <input
+                      type="range"
+                      aria-label={t("Savings percentage")}
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={Math.min(
+                        100,
+                        Math.max(0, Number(customPercentage) || 0)
                       )}
-                    </motion.button>
-                  ))}
+                      onChange={(e) =>
+                        setCustomPercentage(e.target.value)
+                      }
+                      className="mt-5 w-full accent-secondary"
+                    />
 
-                </div>
+                    <div className="mt-2 flex justify-between text-xs text-muted">
+                      <span>0%</span>
+                      <span>50%</span>
+                      <span>100%</span>
+                    </div>
+                  </motion.div>
+                )}
 
-                <p className="mt-4 text-xs leading-relaxed text-muted">
-                  {suggestedPlan !== undefined
-                    ? t("The {{rate}}% preset covers your current planned expenses. Review any additional spending before choosing.", { rate: suggestedPlan })
-                    : t("None of these presets covers your current planned expenses. Try a custom allocation.")}
-                </p>
-              </motion.div>
-            )}
-
-            {/* Custom Percentage Mode */}
-            {mode === 'percentage' && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6"
-              >
-                <label className="block text-sm font-medium text-navy">
-                  {t("Savings Percentage (%)")}
-
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step="any"
-                    required
-                    value={customPercentage}
-                    onChange={(e) =>
-                      setCustomPercentage(e.target.value)
-                    }
-                    className={`${inputClass} mt-2`}
-                  />
-                </label>
-
-                <input
-                  type="range"
-                  aria-label={t("Savings percentage")}
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Math.min(
-                    100,
-                    Math.max(0, Number(customPercentage) || 0)
-                  )}
-                  onChange={(e) =>
-                    setCustomPercentage(e.target.value)
-                  }
-                  className="mt-5 w-full accent-secondary"
-                />
-
-                <div className="mt-2 flex justify-between text-xs text-muted">
-                  <span>0%</span>
-                  <span>50%</span>
-                  <span>100%</span>
-                </div>
-              </motion.div>
-            )}
-
-            {/* Custom Amount Mode */}
-            {mode === 'amount' && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6"
-              >
-                <label className="block text-sm font-medium text-navy">
-                  {t("Monthly Savings Amount (Rp)")}
-
-                  <input
-                    type="number"
-                    min={0}
-                    max={previewIncome}
-                    step={1}
-                    required
-                    value={customAmount}
-                    onChange={(e) =>
-                      setCustomAmount(e.target.value)
-                    }
-                    className={`${inputClass} mt-2`}
-                  />
-                </label>
-              </motion.div>
-            )}
+              </FeatureDetails>
+            </div>
 
             {!validSavings && (
               <p className="mt-3 text-xs text-danger">
@@ -567,8 +609,8 @@ export default function SalaryPlannerPage() {
                     <AlertTriangle size={18} className="shrink-0" />
 
                     <span>
-                      {t("Your plan has a deficit of")}{' '}
-                      {formatCurrency(Math.abs(remainingBudget))}{t(". Consider reducing savings or expenses.")}
+                      {t("Your savings plan is over budget by")}{' '}
+                      {formatCurrency(Math.abs(remainingBudget))}{t(". Try a smaller savings amount.")}
                     </span>
                   </>
                 ) : (
@@ -580,19 +622,22 @@ export default function SalaryPlannerPage() {
               </div>
             )}
 
-            {/* Annual Projection */}
-            <div className="mt-5 rounded-xl bg-background p-4">
-              <p className="text-xs text-muted">
-                {t("Projected Savings in 12 Months")}
-              </p>
+            <div className="mt-5">
+              <FeatureDetails title={t("See 12-month estimate")}>
+                <div className="rounded-xl bg-background p-4">
+                  <p className="text-xs text-muted">
+                    {t("Projected Savings in 12 Months")}
+                  </p>
 
-              <p className="mt-2 text-xl font-extrabold text-secondary">
-                {formatCurrency(yearlySavings)}
-              </p>
+                  <p className="mt-2 text-xl font-extrabold text-secondary">
+                    {formatCurrency(yearlySavings)}
+                  </p>
 
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                {t("Assumes the same monthly savings contribution.")}
-              </p>
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    {t("Assumes the same monthly savings contribution.")}
+                  </p>
+                </div>
+              </FeatureDetails>
             </div>
 
             {/* Save Button */}

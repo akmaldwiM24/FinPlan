@@ -117,7 +117,7 @@ export default function ScenarioComparison({
 
   // Combine projection data for Recharts
   const chartData = Array.from(
-    { length: settings.years * 12 + 1 },
+    { length: settings.months + 1 },
     (_, month) => {
       const point: Record<string, number> = {
         month,
@@ -244,7 +244,7 @@ export default function ScenarioComparison({
           </p>
 
           <p className="mt-1 text-sm font-bold text-primary">
-            {settings.years} {' '}{t("years")}
+            {t("{{number}} months", { number: settings.months })}
           </p>
         </div>
 
@@ -690,7 +690,7 @@ export default function ScenarioComparison({
         </p>
 
         <p className="mt-2 text-xs leading-relaxed text-light-blue">
-          {t("Projected balance after")}{' '} {settings.years * 12}{' '}
+          {t("Projected balance after")}{' '} {settings.months}{' '}
           {t("months under the selected assumptions.")}
         </p>
 

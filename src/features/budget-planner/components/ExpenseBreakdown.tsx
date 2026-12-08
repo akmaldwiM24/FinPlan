@@ -1,3 +1,4 @@
+import { payPeriod } from '../../../utils/financeCalculator'
 import { useTranslation } from 'react-i18next'
 
 import { ListOrdered } from 'lucide-react'
@@ -8,6 +9,8 @@ import { calculateExpense } from '../../../utils/financeCalculator'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 export default function ExpenseBreakdown() {
+  const payday = useFinanceStore(state => state.payday)
+  const period = payPeriod(payday)
   const { t } = useTranslation()
 
   const expenses = useFinanceStore(
@@ -20,7 +23,7 @@ export default function ExpenseBreakdown() {
 
   const expenseData = expenses.map((expense) => ({
     ...expense,
-    ...calculateExpense(expense, weeksPerMonth),
+    ...calculateExpense(expense, weeksPerMonth, period),
   }))
 
   const totalWeekly = expenseData.reduce(

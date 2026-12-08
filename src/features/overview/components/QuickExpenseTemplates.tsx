@@ -38,6 +38,7 @@ interface TemplateOption extends ExpenseTemplate {
 const templates: TemplateOption[] = [
     {
         name: 'Food & Drinks',
+        category: 'Food',
         icon: Utensils,
         frequency: 'daily',
         daysPerWeek: 7,
@@ -45,6 +46,7 @@ const templates: TemplateOption[] = [
     },
     {
         name: 'Fuel',
+        category: 'Transport',
         icon: Fuel,
         frequency: 'weekly',
         daysPerWeek: 5,
@@ -52,6 +54,7 @@ const templates: TemplateOption[] = [
     },
     {
         name: 'Transportation',
+        category: 'Transport',
         icon: Bus,
         frequency: 'daily',
         daysPerWeek: 5,
@@ -59,6 +62,7 @@ const templates: TemplateOption[] = [
     },
     {
         name: 'Internet',
+        category: 'Utilities',
         icon: Wifi,
         frequency: 'monthly',
         daysPerWeek: 7,
@@ -66,6 +70,7 @@ const templates: TemplateOption[] = [
     },
     {
         name: 'Subscriptions',
+        category: 'Utilities',
         icon: CreditCard,
         frequency: 'monthly',
         daysPerWeek: 7,
@@ -73,6 +78,7 @@ const templates: TemplateOption[] = [
     },
     {
         name: 'Rent',
+        category: 'Housing',
         icon: House,
         frequency: 'monthly',
         daysPerWeek: 7,
@@ -80,6 +86,7 @@ const templates: TemplateOption[] = [
     },
     {
         name: 'Electricity',
+        category: 'Utilities',
         icon: Zap,
         frequency: 'monthly',
         daysPerWeek: 7,
@@ -94,6 +101,7 @@ const templates: TemplateOption[] = [
     },
     {
         name: 'Parking',
+        category: 'Transport',
         icon: CircleParking,
         frequency: 'daily',
         daysPerWeek: 5,
@@ -148,6 +156,7 @@ export default function QuickExpenseTemplates() {
             selectedTemplates.map((template) => ({
                 name: template.name,
                 frequency: template.frequency,
+                category: template.category,
                 daysPerWeek: template.daysPerWeek,
                 daysPerMonth: template.daysPerMonth,
             }))

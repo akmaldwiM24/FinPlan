@@ -1,5 +1,5 @@
 
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 
 interface AnimatedCardProps {
@@ -15,19 +15,20 @@ export default function AnimatedCard({
   delay = 0,
   hover = true,
 }: AnimatedCardProps) {
+  const reduceMotion = useReducedMotion()
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={reduceMotion ? false : { opacity: 0.88, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.4,
-        delay,
+        duration: reduceMotion ? 0 : 0.28,
+        delay: reduceMotion ? 0 : delay,
         ease: 'easeOut',
       }}
       whileHover={
-        hover
+        hover && !reduceMotion
           ? {
-              y: -4,
+              y: -2,
               transition: { duration: 0.2, delay: 0 },
             }
           : undefined
