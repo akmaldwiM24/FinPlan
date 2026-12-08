@@ -564,5 +564,9 @@
   "Use a name (optional)": "Add a name (optional)",
   "Plan details": "Plan details",
   "Money left after expenses, savings and cash buffer.": "Money left after expenses, savings and cash buffer.",
-  "Select a row to see what it covers.": "Select an item to see what it covers."
+  "Select a row to see what it covers.": "Select an item to see what it covers.",
+  "Current plan": "Current plan",
+  "Split equally (50:50)": "Split equally (50:50)",
+  "This is your saved plan.": "This is your saved plan.",
+  "Keep your current split or try another amount before you save.": "Keep your current split or try another amount before you save."
 }

@@ -563,5 +563,9 @@
   "Use a name (optional)": "Isi nama (opsional)",
   "Plan details": "Detail rencana",
   "Money left after expenses, savings and cash buffer.": "Sisa pendapatan setelah pengeluaran, tabungan, dan uang pegangan.",
-  "Select a row to see what it covers.": "Pilih salah satu pos untuk melihat penjelasannya."
+  "Select a row to see what it covers.": "Pilih salah satu pos untuk melihat penjelasannya.",
+  "Current plan": "Rencana sekarang",
+  "Split equally (50:50)": "Bagi rata (50:50)",
+  "This is your saved plan.": "Ini pembagian yang tersimpan.",
+  "Keep your current split or try another amount before you save.": "Pakai pembagian sekarang atau coba jumlah lain. Perubahan tersimpan setelah kamu memilih Pakai alokasi ini."
 }

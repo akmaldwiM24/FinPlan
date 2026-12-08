@@ -8,55 +8,72 @@ import type { Goal } from '../../../types/goal'
 import { calculateGoal, calculateTotalAllocation } from '../../../utils/goalCalculator'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
+type AllocationChoice =
+  | { kind: 'saved' | 'focus' | 'split' }
+  | { kind: 'custom'; value: string }
+
 function AllocationPreview({ goal, available }: { goal: Goal; available: number }) {
   const { t } = useTranslation()
   const updateGoal = useGoalStore(state => state.updateGoal)
-  const [draft, setDraft] = useState(String(goal.monthlyAllocation))
+  const [choice, setChoice] = useState<AllocationChoice>({ kind: 'saved' })
   const [message, setMessage] = useState('')
-  const amount = Number(draft)
-  const overBudget = amount > Math.max(0, available)
-  const disabled = draft === '' || overBudget || amount === goal.monthlyAllocation
 
   const budget = Math.max(0, available)
   const { remainingAmount } = calculateGoal(goal)
-  const recommendations = [
-    { label: 'Prioritize purchase', allocation: Math.min(budget, remainingAmount) },
-    { label: 'Split with future savings', allocation: Math.min(Math.floor(budget / 2), remainingAmount) },
-  ]
+  const options = {
+    saved: { label: 'Current plan', allocation: goal.monthlyAllocation },
+    focus: { label: 'Prioritize purchase', allocation: Math.min(budget, remainingAmount) },
+    split: { label: 'Split equally (50:50)', allocation: Math.min(Math.floor(budget / 2), remainingAmount) },
+  }
+  const draft = choice.kind === 'custom' ? choice.value : String(options[choice.kind].allocation)
+  const amount = Number(draft)
+  const overBudget = amount > budget
+  const disabled = draft === '' || overBudget || amount === goal.monthlyAllocation
+
+  function getFutureSavings(allocation: number) {
+    const balance = available - allocation
+    return balance < 0
+      ? t('Above budget by') + ' ' + formatCurrency(-balance)
+      : formatCurrency(balance)
+  }
 
   function apply() {
     if (disabled) return
     const error = updateGoal(goal.id, { ...goal, monthlyAllocation: amount })
+    if (!error) setChoice({ kind: 'saved' })
     setMessage(error ?? 'Allocation saved.')
   }
 
   return <div className="mt-4 space-y-4">
-    <p className="text-sm text-muted">{t('Available after other goals')}: {formatCurrency(Math.max(0, available))}</p>
-    <div className="grid gap-3 sm:grid-cols-2">
-      {recommendations.map(({ label, allocation }) => {
+    <p className="text-sm text-muted">{t('Available after other goals')}: {formatCurrency(budget)}</p>
+    <div className="grid gap-3 md:grid-cols-3">
+      {(['saved', 'focus', 'split'] as const).map(kind => {
+        const { label, allocation } = options[kind]
         const cycles = calculateGoal({ ...goal, monthlyAllocation: allocation }).estimatedMonths
-        const isSelected = draft !== '' && amount === allocation
-        return <button key={label} type="button" disabled={allocation === 0} aria-pressed={isSelected}
-          onClick={() => { setDraft(String(allocation)); setMessage('') }}
-          className={`space-y-1 rounded-xl border p-4 text-left hover:border-accent focus-visible:outline-primary disabled:opacity-60 ${
+        const isSelected = choice.kind === kind
+        return <button key={kind} type="button" disabled={kind !== 'saved' && allocation === 0} aria-pressed={isSelected}
+          onClick={() => { setChoice({ kind }); setMessage('') }}
+          className={`min-w-0 space-y-1 rounded-xl border p-4 text-left transition-colors hover:border-accent focus-visible:outline-primary disabled:opacity-60 ${
             isSelected ? 'border-accent bg-ice' : 'border-ice'
           }`}>
           <strong className="block">{t(label)}</strong>
-          <span className="block text-sm">{goal.name}: {formatCurrency(allocation)}</span>
-          <span className="block text-sm">{t('Future savings')}: {formatCurrency(budget - allocation)}</span>
+          <span className="block break-words text-sm">{goal.name}: {formatCurrency(allocation)}</span>
+          <span className="block text-sm">{t('Future savings')}: {getFutureSavings(allocation)}</span>
           <span className="block text-xs text-secondary">{cycles === null ? t('No allocation') : t('Pay cycles to target') + ': ' + cycles}</span>
         </button>
       })}
     </div>
     <p className="text-sm" aria-live="polite">
-      {t("Saved per payday: {{saved}}. Trying: {{draft}}.", {
-        saved: formatCurrency(goal.monthlyAllocation),
-        draft: draft === '' ? '—' : formatCurrency(amount),
-      })}
+      {choice.kind === 'saved'
+        ? t("This is your saved plan.")
+        : t("Saved per payday: {{saved}}. Trying: {{draft}}.", {
+          saved: formatCurrency(goal.monthlyAllocation),
+          draft: draft === '' ? '—' : formatCurrency(amount),
+        })}
     </p>
     <FeatureDetails title={t("Try a different amount or see the comparison")}>
       <label className="block text-sm font-medium">{t('Allocation per payday')} (Rp)
-      <CurrencyInput value={draft} onValueChange={value => { setDraft(value); setMessage('') }}
+      <CurrencyInput value={draft} onValueChange={value => { setChoice({ kind: 'custom', value }); setMessage('') }}
         className="mt-1 block w-full rounded-xl border border-ice bg-background px-3 py-2" />
     </label>
       <table className="w-full text-left text-sm">
@@ -67,10 +84,7 @@ function AllocationPreview({ goal, available }: { goal: Goal; available: number 
               {[goal.monthlyAllocation, amount].map((value, index) => {
                 const months = calculateGoal({ ...goal, monthlyAllocation: value }).estimatedMonths
                 let result = formatCurrency(value)
-                if (row === 'Future savings') {
-                  const balance = available - value
-                  result = balance < 0 ? t('Above budget by') + ' ' + formatCurrency(-balance) : formatCurrency(balance)
-                }
+                if (row === 'Future savings') result = getFutureSavings(value)
                 if (row === 'Pay cycles to target') result = months === null ? t('No allocation') : String(months)
                 return <td key={index}>{index === 1 && draft === '' ? '—' : result}</td>
               })}
@@ -97,7 +111,7 @@ export default function GoalSimulator({ savingsBudget }: { savingsBudget: number
 
   return <section className="space-y-3 rounded-3xl bg-white p-6 text-navy shadow-sm">
     <h2 className="text-xl font-bold">{t('Goal simulator')}</h2>
-    <p className="text-sm text-muted">{t("Choose more for your goal or keep some money for the future.")}</p>
+    <p className="text-sm text-muted">{t("Keep your current split or try another amount before you save.")}</p>
     {active.length > 1 && <label className="block text-sm font-medium">{t('Choose a goal')}
         <select value={selected.id} onChange={e => setSelectedId(e.target.value)}
           className="mt-1 block w-full rounded-xl border border-ice px-3 py-2">
