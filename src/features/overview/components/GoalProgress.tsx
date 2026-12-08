@@ -11,14 +11,13 @@ import {
 import { motion, useReducedMotion } from 'motion/react'
 
 import AnimatedCard from '../../../components/ui/AnimatedCard'
-import { useGoalStore } from '../../../stores/useGoalStore'
+import type { Goal } from '../../../types/goal'
 import { calculateGoal } from '../../../utils/goalCalculator'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
-export default function GoalProgress() {
+export default function GoalProgress({ goals }: { goals: Goal[] }) {
   const { t } = useTranslation()
 
-  const goals = useGoalStore((state) => state.goals)
   const reduceMotion = useReducedMotion()
 
   const displayedGoals = goals.slice(0, 3)

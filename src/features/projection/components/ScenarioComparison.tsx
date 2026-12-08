@@ -1,3 +1,4 @@
+import ScrollableTable from '../../../components/ui/ScrollableTable'
 import { useTranslation } from 'react-i18next'
 
 import { useState } from 'react'
@@ -302,7 +303,7 @@ export default function ScenarioComparison({
                   />
 
                   {isBaseline ? (
-                    <p className="flex-1 text-sm font-bold text-navy">
+                    <p className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm font-bold text-navy">
                       {scenario.name}
                     </p>
                   ) : (
@@ -455,7 +456,7 @@ export default function ScenarioComparison({
           {t("Compare projected balances over the selected period.")}
         </p>
 
-        <div className="mt-6 h-80 min-w-0">
+        <div className="mt-6 h-64 min-w-0 sm:h-80">
 
           <ResponsiveContainer
             width="100%"
@@ -547,7 +548,7 @@ export default function ScenarioComparison({
       </div>
 
       {/* Comparison Results */}
-      <div className="mt-6 overflow-x-auto">
+      <ScrollableTable label={t("Scenario Comparison")} className="mt-6" stickyFirst>
 
         <table className="w-full min-w-[750px] text-left text-sm">
 
@@ -654,7 +655,7 @@ export default function ScenarioComparison({
 
         </table>
 
-      </div>
+      </ScrollableTable>
 
       {/* Highest Projected Balance */}
       <motion.div
@@ -685,7 +686,7 @@ export default function ScenarioComparison({
           </div>
         </div>
 
-        <p className="mt-5 text-3xl font-extrabold tabular-nums">
+        <p className="mt-5 [overflow-wrap:anywhere] text-2xl font-extrabold tabular-nums sm:text-3xl">
           {formatCurrency(highestBalance)}
         </p>
 

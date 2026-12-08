@@ -35,13 +35,21 @@ export function calculateGoal(goal: Goal) {
   }
 }
 
-export function calculateTotalAllocation(goals: Goal[]) {
-  return goals
-    .filter((goal) => !calculateGoal(goal).isCompleted)
-    .reduce(
-      (total, goal) => total + goal.monthlyAllocation,
-      0
-    )
+export function getEmergencyFund(goals: Goal[]) {
+  return goals.find(goal => goal.category === 'Emergency Fund')
+}
+
+export function getGoalFunding(goal: Goal) {
+  const buffer = goal.cashBufferAllocation ?? 0
+  return { savings: goal.monthlyAllocation - buffer, buffer }
+}
+
+export function calculateGoalFundingTotals(goals: Goal[]) {
+  return goals.reduce((total, goal) => {
+    if (calculateGoal(goal).isCompleted) return total
+    const { savings, buffer } = getGoalFunding(goal)
+    return { savings: total.savings + savings, buffer: total.buffer + buffer }
+  }, { savings: 0, buffer: 0 })
 }
 
 export function getEstimatedDate(months: number | null) {

@@ -124,7 +124,7 @@ export default function SavingsProjection() {
       </div>
 
       {/* Savings Chart */}
-      <div className="mt-6 h-72 min-w-0">
+      <div className="mt-6 h-60 min-w-0 sm:h-72">
         <ResponsiveContainer width="100%" height="100%">
 
           <AreaChart
@@ -222,7 +222,7 @@ export default function SavingsProjection() {
       </div>
 
       {/* Projection Information */}
-      <div className="mt-5 grid grid-cols-2 gap-3">
+      <div className="mt-5 grid grid-cols-2 gap-3 [overflow-wrap:anywhere]">
 
         <div className="rounded-xl bg-background p-4">
           <p className="text-xs text-muted">

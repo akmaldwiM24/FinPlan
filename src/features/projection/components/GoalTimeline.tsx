@@ -1,3 +1,4 @@
+import ScrollableTable from '../../../components/ui/ScrollableTable'
 import { useTranslation } from 'react-i18next'
 
 import { useMemo } from 'react'
@@ -233,7 +234,7 @@ export default function GoalTimeline({
                 </p>
 
                 <p className="mt-1">
-                  {t("Some monthly allocations exceed your simulated savings capacity. Higher-priority goals are funded first.")}
+                  {t("Some contributions exceed the available savings or cash buffer. Higher-priority goals are funded first.")}
                 </p>
 
                 <p className="mt-2 font-semibold">
@@ -287,10 +288,10 @@ export default function GoalTimeline({
 
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
 
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
 
-                        <p className="text-sm font-semibold text-navy">
-                          {goal.name}
+                        <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold text-navy">
+                          {t(goal.name)}
                         </p>
 
                         <span className={`rounded-md px-2 py-1 text-[10px] font-semibold capitalize ${priorityStyles[goal.priority]}`}>
@@ -373,7 +374,7 @@ export default function GoalTimeline({
               {t("Goal Projection Details")}
             </h3>
 
-            <div className="mt-4 overflow-x-auto">
+            <ScrollableTable label={t("Goal Projection Details")} className="mt-4" stickyFirst>
 
               <table className="w-full min-w-[850px] text-left text-sm">
 
@@ -412,7 +413,7 @@ export default function GoalTimeline({
                     >
 
                       <td className="px-4 py-4 font-semibold text-navy">
-                        {item.goal.name}
+                        {t(item.goal.name)}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-4 text-right text-muted">
@@ -456,7 +457,7 @@ export default function GoalTimeline({
 
               </table>
 
-            </div>
+            </ScrollableTable>
 
           </div>
 

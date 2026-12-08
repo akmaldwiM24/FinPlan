@@ -1,4 +1,6 @@
 
+import { getGoalFunding } from './goalCalculator'
+
 import type {
   Goal,
   GoalPriority,
@@ -25,7 +27,7 @@ export function calculateGoalTimeline(
   projectionData: ProjectionPoint[]
 ) {
   // Sort goals by priority
-  const timeline: GoalTimelineItem[] = [...goals]
+  const timeline: GoalTimelineItem[] = goals.filter(goal => goal.targetAmount > 0)
     .sort(
       (a, b) =>
         priorityOrder[a.priority] -
@@ -49,6 +51,7 @@ export function calculateGoalTimeline(
     if (point.month === 0) continue
 
     let availableSavings = point.actualContribution
+    let availableBuffer = point.availableBuffer ?? 0
 
     for (const item of timeline) {
       // Skip completed goals
@@ -65,15 +68,14 @@ export function calculateGoalTimeline(
         remainingAmount
       )
 
-      // Respect available savings capacity
-      const contribution = Math.min(
-        requestedAllocation,
-        availableSavings
-      )
+      const funding = getGoalFunding(item.goal)
+      const fromSavings = Math.min(funding.savings, remainingAmount, availableSavings)
+      const fromBuffer = Math.min(funding.buffer, remainingAmount - fromSavings, availableBuffer)
+      const contribution = fromSavings + fromBuffer
 
       item.projectedSaved += contribution
-
-      availableSavings -= contribution
+      availableSavings -= fromSavings
+      availableBuffer -= fromBuffer
 
       totalAllocated += contribution
 

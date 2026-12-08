@@ -33,7 +33,7 @@ export default function AnimatedCard({
             }
           : undefined
       }
-      className={`rounded-2xl border border-ice bg-surface p-6 shadow-sm ${className}`}
+      className={`min-w-0 rounded-2xl border border-ice bg-surface p-4 shadow-sm sm:p-6 ${className}`}
     >
       {children}
     </motion.div>

@@ -17,12 +17,6 @@ export const useFinanceStore = create<FinanceState>()(
             setReserve: (amount) => set({ reserve: Math.max(0, Math.trunc(amount)) }),
             monthlyIncome: 0,
             incomeSources: [],
-            emergencyMonths: 3,
-            setEmergencyMonths: (months) => {
-                if (Number.isInteger(months) && months >= 1 && months <= 12) {
-                    set({ emergencyMonths: months })
-                }
-            },
             savingsPercentage: 0,
             savingsMode: 'percentage',
             weeksPerMonth: 4,
@@ -165,7 +159,6 @@ export const useFinanceStore = create<FinanceState>()(
                 reserve: state.reserve,
                 monthlyIncome: state.monthlyIncome,
                 incomeSources: state.incomeSources,
-                emergencyMonths: state.emergencyMonths,
                 savingsPercentage: state.savingsPercentage,
                 savingsMode: state.savingsMode,
                 weeksPerMonth: state.weeksPerMonth,

@@ -87,6 +87,7 @@ export default function ProjectionPage() {
     initialBalance: startingSavings,
     monthlyIncome,
     monthlyExpenses: totalExpenses + reserve,
+    monthlyBuffer: reserve,
     savingsPercentage,
     annualSalaryGrowth: 0,
     annualExpenseGrowth: 0,
@@ -135,7 +136,7 @@ export default function ProjectionPage() {
     },
     {
       key: 'monthlyExpenses',
-      label: t("Monthly Expenses (Rp)"),
+      label: t("Expenses and cash buffer (Rp)"),
     },
   ] as const
 
@@ -356,7 +357,9 @@ export default function ProjectionPage() {
                 </h2>
 
                 <p className="text-xs text-muted">
-                  {t("Projected savings accumulation.")}
+                  {t(goals.some(goal => (goal.cashBufferAllocation ?? 0) > 0 && goal.savedAmount < goal.targetAmount)
+                    ? "Cash buffer contributions are shown in the goal timeline."
+                    : "Projected savings accumulation.")}
                 </p>
               </div>
             </div>
@@ -367,7 +370,7 @@ export default function ProjectionPage() {
                 {t("Projected Savings Balance")}
               </p>
 
-              <p className="mt-2 break-words text-3xl font-extrabold tracking-tight tabular-nums">
+              <p className="mt-2 [overflow-wrap:anywhere] text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
                 <AnimatedAmount amount={result.finalBalance} />
               </p>
 
@@ -382,7 +385,7 @@ export default function ProjectionPage() {
             </dl>
 
             {/* Area Chart */}
-            <div className="mt-6 h-80 min-w-0">
+            <div className="mt-6 h-64 min-w-0 sm:h-80">
 
               <ChartContainer config={{ balance: { label: t("Savings Balance"), color: 'var(--color-accent)' } }}>
                 <AreaChart

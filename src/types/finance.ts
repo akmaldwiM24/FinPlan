@@ -42,8 +42,6 @@ export interface FinanceState {
   setReserve: (amount: number) => void
   monthlyIncome: number
   incomeSources: IncomeSource[]
-  emergencyMonths: number
-  setEmergencyMonths: (months: number) => void
   savingsPercentage: number
   savingsMode: SavingsMode
   weeksPerMonth: number

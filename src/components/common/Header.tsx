@@ -13,11 +13,11 @@ export default function Header() {
   const SettingsIcon = settingsItem.icon
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ice bg-surface">
-      <div className="mx-auto grid min-h-16 max-w-[80rem] grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-7 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
+    <header className="sticky top-0 z-30 border-b border-ice bg-surface pt-[env(safe-area-inset-top)]">
+      <div className="app-gutters mx-auto grid min-h-16 max-w-[80rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
         <NavLink to="/" end className="w-fit rounded-xl"><Brand /></NavLink>
         <nav aria-label={t('Main navigation')}
-          className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t border-ice bg-surface px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:static lg:flex lg:justify-center lg:gap-1 lg:border-0 lg:p-0">
+          className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t border-ice bg-surface pt-1.5 pr-[max(0.25rem,env(safe-area-inset-right))] pl-[max(0.25rem,env(safe-area-inset-left))] pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:static lg:flex lg:justify-center lg:gap-1 lg:border-0 lg:p-0">
           <LayoutGroup id="finplan-navigation">
             {navigationItems.map(({ label, shortLabel, path, icon: Icon }) => (
               <NavLink key={path} to={path} end={path === '/'} aria-label={t(label)}
@@ -32,7 +32,7 @@ export default function Header() {
                       transition={{ type: 'spring', duration: 0.28, bounce: 0 }}
                       className="absolute inset-0 -z-10 rounded-xl bg-ice" />}
                     <Icon aria-hidden="true" size={18} strokeWidth={1.75} className="shrink-0" />
-                    <span className="whitespace-nowrap">{t(shortLabel)}</span>
+                    <span className="max-w-full [overflow-wrap:anywhere] lg:whitespace-nowrap">{t(shortLabel)}</span>
                   </>
                 )}
               </NavLink>

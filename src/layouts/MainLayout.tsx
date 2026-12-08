@@ -34,7 +34,7 @@ export default function MainLayout() {
         initial={reduceMotion ? false : { opacity: 0, y: 5 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="mx-auto min-w-0 max-w-[80rem] px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none sm:px-7 sm:pt-9 lg:pb-12"
+        className="app-gutters mx-auto min-w-0 max-w-[80rem] pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none sm:pt-9 lg:pb-12"
       >
         <Suspense fallback={<p className="p-4 text-sm text-muted" role="status">{t('Loading page')}</p>}>
           <Outlet />

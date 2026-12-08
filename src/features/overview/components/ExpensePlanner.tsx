@@ -355,7 +355,7 @@ export default function ExpensePlanner() {
                 )}
 
                 {/* Calculation Result */}
-                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-background p-3">
+                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-background p-2.5 [overflow-wrap:anywhere] sm:p-3">
 
                   <div>
                     <p className="text-xs text-muted">
@@ -423,7 +423,7 @@ export default function ExpensePlanner() {
           {t("Total expenses this pay cycle")}
         </p>
 
-        <p className="mt-2 text-2xl font-extrabold tabular-nums">
+        <p className="mt-2 [overflow-wrap:anywhere] text-2xl font-extrabold tabular-nums">
           {formatCurrency(totalExpenses)}
         </p>
 

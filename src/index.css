@@ -55,3 +55,55 @@ html {
     transition-duration: 0s !important;
   }
 }
+
+.app-gutters {
+  --app-gutter: 1rem;
+  padding-left: max(var(--app-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--app-gutter), env(safe-area-inset-right));
+}
+
+@media (min-width: 40rem) {
+  .app-gutters {
+    --app-gutter: 1.75rem;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  html {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* Keep editable values at a readable size on phones. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.text-lg, .text-xl, .text-2xl) {
+    font-size: max(1rem, 1em);
+  }
+}
+
+.responsive-table-columns :is(thead, tbody) tr > :first-child {
+  max-width: 10rem;
+  min-width: 7.5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sticky-table-column :is(thead, tbody) tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: inset -1px 0 var(--color-ice);
+}
+
+.sticky-table-column thead tr > :first-child,
+.sticky-table-column tbody tr:hover > :first-child {
+  background: var(--color-background);
+}
+
+.sticky-table-column tbody tr:not(:hover) > :first-child {
+  background: var(--color-surface);
+}
+
+.sticky-table-column tbody tr > :only-child {
+  position: static;
+  box-shadow: none;
+}

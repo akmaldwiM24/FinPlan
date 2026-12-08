@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
 import FeatureDetails from '../../components/ui/FeatureDetails'
 import { CurrencyInput } from '../../components/ui/CurrencyInput'
 import { useGoalStore } from '../../stores/useGoalStore'
-import { calculateTotalAllocation } from '../../utils/goalCalculator'
+import { calculateGoalFundingTotals, getEmergencyFund } from '../../utils/goalCalculator'
 import { formatCurrency } from '../../utils/formatCurrency'
 import HeroSection from './components/HeroSection'
 import AnimatedAmount from '../../components/ui/AnimatedAmount'
@@ -41,7 +41,9 @@ export default function OverviewPage() {
   const daysLeft = calendarDay(period.end) - calendarDay(today) + 1
   const reserve = useFinanceStore(state => state.reserve)
   const goals = useGoalStore(state => state.goals)
-  const allocated = calculateTotalAllocation(goals)
+  const allocated = calculateGoalFundingTotals(goals)
+  const emergencyFund = getEmergencyFund(goals)
+  const purchaseGoals = goals.filter(goal => goal.id !== emergencyFund?.id)
   const { t, i18n } = useTranslation()
 
   const {
@@ -53,7 +55,7 @@ export default function OverviewPage() {
   } = useFinanceStore()
 
   const {
-    plannedSavings, savingsCapacity, totalExpenses, remainingBudget,
+    plannedSavings, savingsCapacity, totalExpenses, remainingBudget, availableBuffer,
   } = calculateFinance(
     monthlyIncome,
     savingsPercentage,
@@ -62,6 +64,7 @@ export default function OverviewPage() {
   )
 
   const hasExpenses = totalExpenses > 0
+  const bufferLeft = Math.max(0, availableBuffer - allocated.buffer)
   const usableSavings = Math.min(plannedSavings, savingsCapacity)
   const nextStep = monthlyIncome <= 0
     ? { path: '/salary-planner', label: 'Enter salary', hint: 'Start with the amount you actually receive each payday.' }
@@ -69,7 +72,7 @@ export default function OverviewPage() {
       ? { path: '/budget-planner', label: 'Add expenses', hint: 'Add food, transport, rent or bills so you can see what is left to save.' }
       : plannedSavings === 0
         ? { path: '/salary-planner', label: 'Choose how much to save', hint: 'Use your expenses to decide how much of each paycheck to set aside.' }
-        : goals.length === 0
+        : purchaseGoals.length === 0
           ? { path: '/goals', label: 'Create a savings goal', hint: 'Add something you want to buy to see how many paydays it will take.' }
           : { path: '/goals', label: 'See my savings goals', hint: 'Check your progress or try a different split for your next payday.' }
 
@@ -112,12 +115,21 @@ export default function OverviewPage() {
             </div>
             <p className="text-sm text-muted">{t("Cash buffer is money you want to keep available for unexpected costs.")}</p>
           </FeatureDetails>
-          {plannedSavings > 0 && <dl className="grid grid-cols-2 gap-3 border-t border-ice pt-4">
-            <div><dt className="text-sm text-muted">{t("Allocated to goals")}</dt><dd className="mt-1 font-bold tabular-nums"><AnimatedAmount amount={allocated} /></dd></div>
-            <div><dt className="text-sm text-muted">{t("General savings in plan")}</dt><dd className="mt-1 font-bold tabular-nums"><AnimatedAmount amount={Math.max(0, usableSavings - allocated)} /></dd></div>
+          {(plannedSavings > 0 || allocated.buffer > 0) && <dl className="grid grid-cols-2 gap-3 border-t border-ice pt-4">
+            <div><dt className="text-sm text-muted">{t("Allocated to goals")}</dt><dd className="mt-1 font-bold tabular-nums"><AnimatedAmount amount={allocated.savings + allocated.buffer} /></dd></div>
+            <div><dt className="text-sm text-muted">{t("General savings in plan")}</dt><dd className="mt-1 font-bold tabular-nums"><AnimatedAmount amount={Math.max(0, usableSavings - allocated.savings)} /></dd></div>
           </dl>}
-          {allocated > usableSavings && <div className="text-sm text-danger">
-            <p>{t("Goals are assigned {{amount}} more than your available savings.", { amount: formatCurrency(allocated - usableSavings) })}</p>
+          {allocated.buffer > 0 && <p className="text-sm text-muted">
+            {t("Goals use {{used}} from the cash buffer. Cash buffer left: {{left}}.", {
+              used: formatCurrency(allocated.buffer), left: formatCurrency(bufferLeft),
+            })}
+          </p>}
+          {allocated.buffer > availableBuffer && <div className="text-sm text-danger">
+            <p>{t("Goals exceed your available cash buffer by {{amount}}.", { amount: formatCurrency(allocated.buffer - availableBuffer) })}</p>
+            <Link className="mt-2 inline-block font-semibold underline" to="/goals">{t("Adjust goal savings")}</Link>
+          </div>}
+          {allocated.savings > usableSavings && <div className="text-sm text-danger">
+            <p>{t("Goals are assigned {{amount}} more than your available savings.", { amount: formatCurrency(allocated.savings - usableSavings) })}</p>
             <Link className="mt-2 inline-block font-semibold underline" to="/goals">{t("Adjust goal savings")}</Link>
           </div>}
           {hasExpenses && monthlyIncome > 0 && plannedSavings !== savingsCapacity &&
@@ -127,9 +139,9 @@ export default function OverviewPage() {
         </section>
 
         <div className="min-w-0 space-y-5">
-          {goals.length > 0 && <ScrollReveal><GoalProgress /></ScrollReveal>}
+          {purchaseGoals.length > 0 && <ScrollReveal><GoalProgress goals={purchaseGoals} /></ScrollReveal>}
           <FeatureDetails title={t("Check what you can spend per day")}>
-            <SpendingLimit key={cycleKey} cycleKey={cycleKey} daysLeft={daysLeft} expenses={expenses} reserve={reserve} />
+            <SpendingLimit key={cycleKey} cycleKey={cycleKey} daysLeft={daysLeft} expenses={expenses} reserve={Math.max(0, reserve - allocated.buffer)} goalBuffer={allocated.buffer} />
           </FeatureDetails>
         </div>
       </div>

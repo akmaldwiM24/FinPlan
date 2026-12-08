@@ -8,10 +8,12 @@ import type {
 } from '../types/goal'
 
 import { useFinanceStore } from './useFinanceStore'
+import { calculateFinance, payPeriod } from '../utils/financeCalculator'
 
 import {
     calculateGoal,
-    calculateTotalAllocation,
+    calculateGoalFundingTotals,
+    getEmergencyFund,
 } from '../utils/goalCalculator'
 
 function validateGoal(goal: GoalInput) {
@@ -41,6 +43,11 @@ function validateGoal(goal: GoalInput) {
         return 'Invalid monthly allocation.'
     }
 
+    const buffer = goal.cashBufferAllocation ?? 0
+    if (!Number.isSafeInteger(buffer) || buffer < 0 || buffer > goal.monthlyAllocation) {
+        return 'Invalid cash buffer contribution.'
+    }
+
     if (
         goal.targetDate &&
         !/^\d{4}-(0[1-9]|1[0-2])$/.test(goal.targetDate)
@@ -51,34 +58,20 @@ function validateGoal(goal: GoalInput) {
     return null
 }
 
-function getPlannedSavings() {
-    const {
-        monthlyIncome,
-        savingsPercentage,
-    } = useFinanceStore.getState()
+function validateAllocation(currentGoals: Goal[], nextGoals: Goal[]) {
+    const { monthlyIncome, savingsPercentage, expenses, weeksPerMonth, payday, reserve } =
+        useFinanceStore.getState()
+    const budget = calculateFinance(monthlyIncome, savingsPercentage, expenses, weeksPerMonth, payPeriod(payday), reserve)
+    const current = calculateGoalFundingTotals(currentGoals)
+    const next = calculateGoalFundingTotals(nextGoals)
+    const savingsBudget = Math.min(budget.plannedSavings, budget.savingsCapacity)
 
-    return Math.round(
-        monthlyIncome * savingsPercentage / 100
-    )
-}
-
-function validateAllocation(
-    currentGoals: Goal[],
-    nextGoals: Goal[]
-) {
-    const currentTotal =
-        calculateTotalAllocation(currentGoals)
-
-    const nextTotal =
-        calculateTotalAllocation(nextGoals)
-
-    if (
-        nextTotal > getPlannedSavings() &&
-        nextTotal > currentTotal
-    ) {
-        return 'Monthly allocation exceeds your planned savings.'
+    if (next.savings > savingsBudget && next.savings > current.savings) {
+        return 'Your goal contribution is higher than the available savings.'
     }
-
+    if (next.buffer > budget.availableBuffer && next.buffer > current.buffer) {
+        return 'Your goal contribution is higher than the available cash buffer.'
+    }
     return null
 }
 
@@ -151,6 +144,45 @@ export const useGoalStore = create<GoalState>()(
                 set({ goals: nextGoals })
 
                 return null
+            },
+
+            saveEmergencyFund: (updates) => {
+                const { goals } = get()
+                const existing = getEmergencyFund(goals)
+                const savedAmount = updates.savedAmount ?? existing?.savedAmount ?? 0
+                const targetAmount = updates.targetAmount ?? existing?.targetAmount ?? 0
+                if (![savedAmount, targetAmount].every(value => Number.isSafeInteger(value) && value >= 0)) {
+                    return 'Enter a valid emergency fund amount.'
+                }
+
+                const fund: Goal = {
+                    id: existing?.id ?? crypto.randomUUID(),
+                    name: existing?.name ?? 'Emergency Fund',
+                    category: 'Emergency Fund',
+                    priority: existing?.priority ?? 'high',
+                    targetDate: existing?.targetDate ?? '',
+                    savedAmount,
+                    targetAmount,
+                    monthlyAllocation: updates.clearRecurring ? 0 : existing?.monthlyAllocation ?? 0,
+                    cashBufferAllocation: updates.clearRecurring ? 0 : existing?.cashBufferAllocation ?? 0,
+                }
+
+                set({
+                    goals: existing
+                        ? goals.map(goal => goal.id === existing.id ? fund : goal)
+                        : [...goals, fund],
+                })
+                return null
+            },
+
+            recordUnexpectedFundChange: (change) => {
+                if (!Number.isSafeInteger(change) || change === 0) {
+                    return 'Enter an amount above zero.'
+                }
+                const { goals, saveEmergencyFund } = get()
+                const balance = getEmergencyFund(goals)?.savedAmount ?? 0
+                if (balance + change < 0) return 'Amount exceeds the available unexpected expenses fund.'
+                return saveEmergencyFund({ savedAmount: balance + change })
             },
 
             // Delete Goal

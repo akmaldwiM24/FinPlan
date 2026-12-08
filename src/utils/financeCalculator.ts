@@ -94,6 +94,7 @@ export function calculateFinance(
 
   return {
     savingsCapacity: Math.max(0, monthlyIncome - totalExpenses - reserve),
+    availableBuffer: Math.min(reserve, Math.max(0, monthlyIncome - totalExpenses)),
     plannedSavings,
     livingBudget,
     totalExpenses,

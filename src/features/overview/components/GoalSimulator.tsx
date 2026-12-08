@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import ScrollableTable from '../../../components/ui/ScrollableTable'
 import FeatureDetails from '../../../components/ui/FeatureDetails'
 import { CurrencyInput } from '../../../components/ui/CurrencyInput'
 import { useGoalStore } from '../../../stores/useGoalStore'
 import type { Goal } from '../../../types/goal'
-import { calculateGoal, calculateTotalAllocation } from '../../../utils/goalCalculator'
+import { calculateGoal, calculateGoalFundingTotals, getEmergencyFund, getGoalFunding } from '../../../utils/goalCalculator'
 import { formatCurrency } from '../../../utils/formatCurrency'
 
 type AllocationChoice =
@@ -76,7 +77,8 @@ function AllocationPreview({ goal, available }: { goal: Goal; available: number 
       <CurrencyInput value={draft} onValueChange={value => { setChoice({ kind: 'custom', value }); setMessage('') }}
         className="mt-1 block w-full rounded-xl border border-ice bg-background px-3 py-2" />
     </label>
-      <table className="w-full text-left text-sm">
+      <ScrollableTable label={t("Compare goal contributions")}>
+      <table className="w-full min-w-[375px] text-left text-sm">
         <thead><tr><td /><th scope="col">{t('Saved plan')}</th><th scope="col">{t('Simulation')}</th></tr></thead>
         <tbody>
           {['Allocation per payday', 'Future savings', 'Pay cycles to target'].map(row =>
@@ -91,6 +93,7 @@ function AllocationPreview({ goal, available }: { goal: Goal; available: number 
             </tr>)}
         </tbody>
       </table>
+      </ScrollableTable>
     </FeatureDetails>
     {budget === 0 && <Link className="block text-sm font-semibold text-primary underline" to="/salary-planner">{t("Check your savings plan")}</Link>}
     {overBudget && <p className="text-sm text-danger">{t('Reduce the amount to fit your available budget.')}</p>}
@@ -100,10 +103,11 @@ function AllocationPreview({ goal, available }: { goal: Goal; available: number 
   </div>
 }
 
-export default function GoalSimulator({ savingsBudget }: { savingsBudget: number }) {
+export default function GoalSimulator({ savingsBudget, onEdit }: { savingsBudget: number; onEdit: (goal: Goal) => void }) {
   const { t } = useTranslation()
   const goals = useGoalStore(state => state.goals)
-  const active = goals.filter(goal => !calculateGoal(goal).isCompleted)
+  const emergencyFund = getEmergencyFund(goals)
+  const active = goals.filter(goal => goal.id !== emergencyFund?.id && !calculateGoal(goal).isCompleted)
   const [selectedId, setSelectedId] = useState('')
   const selected = active.find(goal => goal.id === selectedId) ?? active[0]
 
@@ -111,14 +115,31 @@ export default function GoalSimulator({ savingsBudget }: { savingsBudget: number
 
   return <section className="space-y-3 rounded-3xl bg-white p-6 text-navy shadow-sm">
     <h2 className="text-xl font-bold">{t('Goal simulator')}</h2>
-    <p className="text-sm text-muted">{t("Keep your current split or try another amount before you save.")}</p>
+    <p className="text-sm text-muted">
+      {t((selected.cashBufferAllocation ?? 0) > 0
+        ? "This goal uses your cash buffer. You can change the sources or amounts in the goal form."
+        : "Keep your current split or try another amount before you save.")}
+    </p>
     {active.length > 1 && <label className="block text-sm font-medium">{t('Choose a goal')}
         <select value={selected.id} onChange={e => setSelectedId(e.target.value)}
           className="mt-1 block w-full rounded-xl border border-ice px-3 py-2">
           {active.map(goal => <option key={goal.id} value={goal.id}>{goal.name}</option>)}
         </select>
       </label>}
+    {(selected.cashBufferAllocation ?? 0) > 0 ? (
+      <div className="space-y-3">
+        <p className="font-semibold">{t("{{savings}} from savings + {{buffer}} from cash buffer per payday.", {
+          savings: formatCurrency(getGoalFunding(selected).savings),
+          buffer: formatCurrency(getGoalFunding(selected).buffer),
+        })}</p>
+        <button type="button" onClick={() => onEdit(selected)}
+          className="rounded-xl border border-ice px-4 py-2 text-sm font-semibold text-primary hover:bg-ice">
+          {t("Change funding sources")}
+        </button>
+      </div>
+    ) : (
       <AllocationPreview key={selected.id} goal={selected}
-        available={savingsBudget - (calculateTotalAllocation(active) - selected.monthlyAllocation)} />
+        available={savingsBudget - calculateGoalFundingTotals(goals.filter(goal => goal.id !== selected.id)).savings} />
+    )}
   </section>
 }

@@ -13,9 +13,10 @@ interface Props {
   daysLeft: number
   expenses: Expense[]
   reserve: number
+  goalBuffer: number
 }
 
-export default function SpendingLimit({ cycleKey, daysLeft, expenses, reserve }: Props) {
+export default function SpendingLimit({ cycleKey, daysLeft, expenses, reserve, goalBuffer }: Props) {
   const { t } = useTranslation()
   const cycle = useSpendingStore(state => state.cycle?.key === cycleKey ? state.cycle : null)
   const saveBalance = useSpendingStore(state => state.saveBalance)
@@ -51,8 +52,8 @@ export default function SpendingLimit({ cycleKey, daysLeft, expenses, reserve }:
         <p className="mt-1 text-sm text-muted">{t('{{count}} spending days until payday, including today.', { count: daysLeft })}</p>
       </div>
 
-      <form onSubmit={handleBalanceSubmit} className="flex flex-wrap items-end gap-3">
-        <label className="min-w-48 flex-1 text-sm font-medium">
+      <form onSubmit={handleBalanceSubmit} className="grid items-end gap-3 sm:flex sm:flex-wrap">
+        <label className="min-w-0 flex-1 text-sm font-medium sm:min-w-48">
           {t('Current spending balance (Rp)')}
           <CurrencyInput required value={inputValue} onValueChange={value => {
             setDraft(value)
@@ -65,11 +66,14 @@ export default function SpendingLimit({ cycleKey, daysLeft, expenses, reserve }:
         </button>
       </form>
       <p className="text-sm text-muted">{t('Enter your balance after setting aside savings. Include cash to keep aside and money for unpaid bills.')}</p>
+      {goalBuffer > 0 && <p className="text-sm text-muted">
+        {t('Set aside {{amount}} for goals from your cash buffer before entering the spending balance.', { amount: formatCurrency(goalBuffer) })}
+      </p>}
       {balanceSaved && <p role="status" className="text-sm text-secondary">{t('Spending balance saved.')}</p>}
 
       {limit && (
         <div aria-live="polite" className="space-y-3 rounded-2xl bg-background p-4">
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 [overflow-wrap:anywhere] xl:grid-cols-4">
             <div><dt className="text-sm text-muted">{t('Unpaid monthly bills')}</dt><dd className="font-bold">{formatCurrency(unpaid)}</dd></div>
             <div><dt className="text-sm text-muted">{t('Cash to keep aside')}</dt><dd className="font-bold">{formatCurrency(reserve)}</dd></div>
             <div><dt className="text-sm text-muted">{t('Left for spending')}</dt><dd className="font-bold">{formatCurrency(limit.available)}</dd></div>

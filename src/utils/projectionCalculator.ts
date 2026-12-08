@@ -3,6 +3,7 @@ export interface ProjectionSettings {
   initialBalance: number
   monthlyIncome: number
   monthlyExpenses: number
+  monthlyBuffer?: number
   savingsPercentage: number
   annualSalaryGrowth: number
   annualExpenseGrowth: number
@@ -15,6 +16,7 @@ export interface ProjectionPoint {
   expenses: number
   plannedSavings: number
   actualContribution: number
+  availableBuffer?: number
   balance: number
   deficit: number
 }
@@ -23,6 +25,7 @@ export function calculateProjection(
   settings: ProjectionSettings
 ) {
   const totalMonths = settings.months
+  const buffer = Math.min(settings.monthlyExpenses, settings.monthlyBuffer ?? 0)
 
   let balance = settings.initialBalance
   let totalContribution = 0
@@ -59,12 +62,9 @@ export function calculateProjection(
 
     // Adjust expenses annually
     const expenses = Math.round(
-      settings.monthlyExpenses *
-        Math.pow(
-          1 + settings.annualExpenseGrowth / 100,
-          yearIndex
-        )
-    )
+      (settings.monthlyExpenses - buffer) *
+        Math.pow(1 + settings.annualExpenseGrowth / 100, yearIndex)
+    ) + buffer
 
     // Monthly savings target
     const plannedSavings = Math.round(
@@ -102,6 +102,7 @@ export function calculateProjection(
       expenses,
       plannedSavings,
       actualContribution,
+      availableBuffer: Math.min(buffer, Math.max(0, income - (expenses - buffer))),
       balance,
       deficit,
     })

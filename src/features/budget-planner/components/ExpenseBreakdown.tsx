@@ -1,3 +1,4 @@
+import ScrollableTable from '../../../components/ui/ScrollableTable'
 import { payPeriod } from '../../../utils/financeCalculator'
 import { useTranslation } from 'react-i18next'
 
@@ -59,7 +60,7 @@ export default function ExpenseBreakdown() {
       </div>
 
       {/* Table */}
-      <div className="mt-6 overflow-x-auto">
+      <ScrollableTable label={t("Detailed Expense Breakdown")} className="mt-6" stickyFirst>
 
         <table className="w-full min-w-[600px] text-left text-sm">
 
@@ -149,7 +150,7 @@ export default function ExpenseBreakdown() {
 
         </table>
 
-      </div>
+      </ScrollableTable>
 
       <p className="mt-4 text-xs leading-relaxed text-muted">
         {t("Weekly and monthly estimates are calculated using your selected expense frequency and custom duration settings.")}

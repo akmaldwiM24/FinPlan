@@ -1,6 +1,6 @@
 import PageIntro from '../../components/ui/PageIntro'
 import FeatureDetails from '../../components/ui/FeatureDetails'
-import EmergencyFund from './EmergencyFund'
+import UnexpectedFund from './UnexpectedFund'
 import GoalSimulator from '../overview/components/GoalSimulator'
 import { payPeriod } from '../../utils/financeCalculator'
 import { CurrencyInput } from '../../components/ui/CurrencyInput'
@@ -40,7 +40,9 @@ import { scrollToElement } from '../../utils/scrollToElement'
 
 import {
   calculateGoal,
-  calculateTotalAllocation,
+  calculateGoalFundingTotals,
+  getGoalFunding,
+  getEmergencyFund,
   calculateSmartAllocation,
   getEstimatedDate,
 } from '../../utils/goalCalculator'
@@ -50,12 +52,20 @@ import type {
   GoalPriority,
 } from '../../types/goal'
 
+const fundingSources = [
+  { id: 'savings', label: 'Savings only' },
+  { id: 'buffer', label: 'Cash buffer only' },
+  { id: 'both', label: 'Both' },
+] as const
+type FundingSource = (typeof fundingSources)[number]['id']
+
 const emptyForm = {
   name: '',
   category: 'Other',
   targetAmount: '',
   savedAmount: '0',
   monthlyAllocation: '0',
+  cashBufferAllocation: '0',
   priority: 'medium' as GoalPriority,
   targetDate: '',
 }
@@ -102,6 +112,7 @@ export default function GoalsPage() {
     useState<string | null>(null)
 
   const [form, setForm] = useState(emptyForm)
+  const [fundingSource, setFundingSource] = useState<FundingSource>('savings')
 
   const [allocationMode, setAllocationMode] =
   useState<'recommended' | 'custom'>('recommended')
@@ -141,7 +152,7 @@ export default function GoalsPage() {
     plannedSavings,
     remainingBudget,
     savingsCapacity,
-    totalExpenses,
+    availableBuffer,
   } = calculateFinance(
     monthlyIncome,
     savingsPercentage,
@@ -149,32 +160,26 @@ export default function GoalsPage() {
     weeksPerMonth, period, reserve
   )
 
-  const totalAllocation =
-    calculateTotalAllocation(goals)
-
+  const emergencyFund = getEmergencyFund(goals)
+  const purchaseGoals = goals.filter(goal => goal.id !== emergencyFund?.id)
+  const totalFunding = calculateGoalFundingTotals(goals)
+  const totalAllocation = totalFunding.savings + totalFunding.buffer
   const affordableSavings = Math.min(plannedSavings, savingsCapacity)
-  const availableAllocation = affordableSavings - totalAllocation
+  const availableAllocation = affordableSavings - totalFunding.savings
+  const bufferLeft = availableBuffer - totalFunding.buffer
 
-  const totalSaved = goals.reduce(
+  const totalSaved = purchaseGoals.reduce(
     (total, goal) => total + goal.savedAmount,
     0
   )
 
-  const completedGoals = goals.filter(
+  const completedGoals = purchaseGoals.filter(
     (goal) => calculateGoal(goal).isCompleted
   ).length
 
-  const allocationForOtherGoals =
-    calculateTotalAllocation(
-      goals.filter((goal) => goal.id !== editingId)
-    )
-
-
-
-  const availableForForm = Math.max(
-    0,
-    affordableSavings - allocationForOtherGoals
-  )
+  const otherFunding = calculateGoalFundingTotals(goals.filter(goal => goal.id !== editingId))
+  const availableForForm = Math.max(0, affordableSavings - otherFunding.savings)
+  const bufferForForm = Math.max(0, availableBuffer - otherFunding.buffer)
 
   const smartAllocation = calculateSmartAllocation(
     Number(form.targetAmount),
@@ -184,10 +189,14 @@ export default function GoalsPage() {
     allocationPercentage
   )
 
-  const selectedAllocation =
-    allocationMode === 'recommended'
-      ? smartAllocation?.recommendedAllocation ?? 0
+  const savingsContribution = fundingSource === 'buffer' ? 0
+    : allocationMode === 'recommended' ? smartAllocation?.recommendedAllocation ?? 0
       : Number(form.monthlyAllocation)
+  const bufferContribution = fundingSource === 'savings' ? 0 : Number(form.cashBufferAllocation)
+  const selectedAllocation = savingsContribution + bufferContribution
+  const fundingLimitError = savingsContribution > availableForForm
+    ? 'Your goal contribution is higher than the available savings.'
+    : bufferContribution > bufferForForm ? 'Your goal contribution is higher than the available cash buffer.' : null
 
   const remainingTarget =
     smartAllocation?.remainingAmount ?? 0
@@ -208,6 +217,7 @@ export default function GoalsPage() {
     const handleCreate = () => {
     setEditingId(null)
     setForm({ ...emptyForm })
+    setFundingSource('savings')
 
     setAllocationMode('recommended')
     setAllocationPercentage(50)
@@ -219,6 +229,8 @@ export default function GoalsPage() {
 
   // Open Edit Form
   const handleEdit = (goal: Goal) => {
+    const funding = getGoalFunding(goal)
+    setFundingSource(funding.buffer === 0 ? 'savings' : funding.savings === 0 ? 'buffer' : 'both')
     setAllocationMode('custom')
     setAllocationPercentage(50)
     setEditingId(goal.id)
@@ -228,9 +240,8 @@ export default function GoalsPage() {
       category: goal.category,
       targetAmount: String(goal.targetAmount),
       savedAmount: String(goal.savedAmount),
-      monthlyAllocation: String(
-        goal.monthlyAllocation
-      ),
+      monthlyAllocation: String(funding.savings),
+      cashBufferAllocation: String(funding.buffer),
       priority: goal.priority,
       targetDate: goal.targetDate,
     })
@@ -252,6 +263,7 @@ export default function GoalsPage() {
       targetAmount: Number(form.targetAmount),
       savedAmount: Number(form.savedAmount),
       monthlyAllocation: selectedAllocation,
+      cashBufferAllocation: bufferContribution,
       priority: form.priority,
       targetDate: form.targetDate,
     }
@@ -311,7 +323,7 @@ export default function GoalsPage() {
   const summaryItems = [
     {
       label: t("Total Goals"),
-      value: String(goals.length),
+      value: String(purchaseGoals.length),
       icon: Target,
     },
     {
@@ -326,7 +338,7 @@ export default function GoalsPage() {
     },
     {
       label: t("Completed Goals"),
-      value: `${completedGoals} / ${goals.length}`,
+      value: `${completedGoals} / ${purchaseGoals.length}`,
       icon: Trophy,
     },
   ]
@@ -425,21 +437,64 @@ export default function GoalsPage() {
                   />
                 </label>
 
-                <label className="text-sm font-medium text-navy">
-                  {t("Monthly Allocation (Rp)")}
-                  <CurrencyInput min={0} required
-                    value={allocationMode === 'custom' ? form.monthlyAllocation : String(selectedAllocation)}
-                    onValueChange={digits => {
-                      setAllocationMode('custom')
-                      setForm(previous => ({ ...previous, monthlyAllocation: digits }))
-                    }}
-                    className={inputClass}
-                  />
-                  <span className="mt-2 block text-xs text-muted">
-                    {t("You have {{amount}} per payday available for this goal.", { amount: formatCurrency(availableForForm) })}
-                  </span>
-                </label>
               </div>
+
+              <fieldset className="mt-5 space-y-3 rounded-2xl border border-ice p-4">
+                <legend className="px-1 text-sm font-semibold text-navy">{t("Where will the money for this goal come from?")}</legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {fundingSources.map(source => (
+                    <label key={source.id} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium ${
+                      fundingSource === source.id ? 'border-accent bg-ice' : 'border-ice hover:bg-background'
+                    }`}>
+                      <input type="radio" name="goal-funding" value={source.id} className="accent-accent"
+                        checked={fundingSource === source.id} onChange={() => {
+                          setFundingSource(source.id)
+                          if (source.id !== 'savings') setAllocationMode('custom')
+                          setError('')
+                        }} />
+                      {t(source.label)}
+                    </label>
+                  ))}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {fundingSource !== 'buffer' && <label className="text-sm font-medium text-navy">
+                    {t("From savings per payday (Rp)")}
+                    <CurrencyInput min={0} required
+                      value={allocationMode === 'custom' ? form.monthlyAllocation : String(savingsContribution)}
+                      onValueChange={digits => {
+                        setAllocationMode('custom')
+                        setForm(previous => ({ ...previous, monthlyAllocation: digits }))
+                        setError('')
+                      }}
+                      className={inputClass}
+                    />
+                    <span className="mt-2 block text-xs text-muted">
+                      {t("Available: {{amount}}", { amount: formatCurrency(availableForForm) })}
+                    </span>
+                  </label>}
+                  {fundingSource !== 'savings' && <label className="text-sm font-medium text-navy">
+                    {t("From cash buffer per payday (Rp)")}
+                    <CurrencyInput min={0} required value={form.cashBufferAllocation}
+                      onValueChange={digits => {
+                        setForm(previous => ({ ...previous, cashBufferAllocation: digits }))
+                        setError('')
+                      }}
+                      className={inputClass}
+                    />
+                    <span className="mt-2 block text-xs text-muted">
+                      {t("Available: {{amount}}", { amount: formatCurrency(bufferForForm) })}
+                    </span>
+                  </label>}
+                </div>
+                <p className="font-semibold text-primary">
+                  {t("Total contribution per payday: {{amount}}", { amount: formatCurrency(selectedAllocation) })}
+                </p>
+                {fundingSource !== 'savings' && <p className="text-xs text-muted">
+                  {t(reserve === 0
+                    ? "Set a cash buffer under Overview before using this source."
+                    : "Money assigned from the cash buffer reduces the buffer you can use for other needs.")}
+                </p>}
+              </fieldset>
 
               <div className="mt-5">
                 <FeatureDetails title={t("More goal options")}>
@@ -508,7 +563,7 @@ export default function GoalsPage() {
                 </FeatureDetails>
               </div>
 
-              <div className="mt-3">
+              {fundingSource === 'savings' && <div className="mt-3">
                 <FeatureDetails title={t("See other ways to save for this goal")}>
 
                   <div className="mt-6 rounded-2xl border border-ice bg-background p-5">
@@ -526,7 +581,7 @@ export default function GoalsPage() {
                     </p>
 
                     {/* Allocation Mode */}
-                    <div className="mt-5 grid grid-cols-2 gap-3">
+                    <div className="mt-5 grid grid-cols-2 gap-3 [overflow-wrap:anywhere]">
                       {(['recommended', 'custom'] as const).map(
                         (mode) => (
                           <button
@@ -541,7 +596,7 @@ export default function GoalsPage() {
                                 setForm({
                                   ...form,
                                   monthlyAllocation:
-                                    String(selectedAllocation),
+                                    String(savingsContribution),
                                 })
                               }
 
@@ -738,7 +793,7 @@ export default function GoalsPage() {
 
                   </div>
                 </FeatureDetails>
-              </div>
+              </div>}
 
               {/* Goal Preview */}
                 {smartAllocation && (
@@ -748,7 +803,7 @@ export default function GoalsPage() {
                       {t("Goal Preview")}
                     </h4>
 
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-4 [overflow-wrap:anywhere] sm:grid-cols-2">
 
                       {[
                         {
@@ -773,7 +828,7 @@ export default function GoalsPage() {
                         {
                           label: t("Unallocated Savings After Goal"),
                           value: formatCurrency(
-                            availableForForm - selectedAllocation
+                            availableForForm - savingsContribution
                           ),
                         },
                       ].map((item) => (
@@ -793,9 +848,9 @@ export default function GoalsPage() {
 
                     </div>
 
-                    {selectedAllocation > availableForForm ? (
+                    {fundingLimitError ? (
                       <p className="mt-4 rounded-xl bg-danger/10 p-3 text-xs text-danger">
-                        {t("Your allocation exceeds your available monthly savings.")}
+                        {t(fundingLimitError)}
                       </p>
                     ) : remainingTarget > 0 &&
                       selectedAllocation <= 0 ? (
@@ -804,7 +859,7 @@ export default function GoalsPage() {
                       </p>
                     ) : (
                       <p className="mt-4 rounded-xl bg-success/10 p-3 text-xs text-success">
-                        {t("This allocation fits your current available savings.")}
+                        {t("This contribution fits the money available.")}
                       </p>
                     )}
 
@@ -884,7 +939,7 @@ export default function GoalsPage() {
 
         </div>
 
-        {goals.length === 0 ? (
+        {purchaseGoals.length === 0 ? (
           <AnimatedCard hover={false}>
             <div className="py-12 text-center">
               <Target
@@ -913,7 +968,7 @@ export default function GoalsPage() {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 
             <AnimatePresence>
-              {goals.map((goal) => {
+              {purchaseGoals.map((goal) => {
                 const {
                   remainingAmount,
                   progress,
@@ -1071,6 +1126,13 @@ export default function GoalsPage() {
 
                       </div>
 
+                      {!isCompleted && (goal.cashBufferAllocation ?? 0) > 0 && <p className="mt-3 text-xs text-muted">
+                        {t("{{savings}} from savings + {{buffer}} from cash buffer per payday.", {
+                          savings: formatCurrency(getGoalFunding(goal).savings),
+                          buffer: formatCurrency(getGoalFunding(goal).buffer),
+                        })}
+                      </p>}
+
                       {goal.targetDate && (
                         <p className="mt-4 text-xs text-muted">
                           {t("Target date:")}{' '} {goal.targetDate}
@@ -1164,10 +1226,10 @@ export default function GoalsPage() {
         )}
 
       </section>
-      <EmergencyFund livingCosts={totalExpenses} savingsBudget={affordableSavings} />
+      {purchaseGoals.some(goal => !calculateGoal(goal).isCompleted) &&
+        <GoalSimulator savingsBudget={affordableSavings} onEdit={handleEdit} />}
 
-      {goals.some(goal => !calculateGoal(goal).isCompleted) &&
-        <GoalSimulator savingsBudget={affordableSavings} />}
+      <UnexpectedFund />
 
       <FeatureDetails title={t("See totals for all goals")}>
         {/* Summary Cards */}
@@ -1208,11 +1270,11 @@ export default function GoalsPage() {
 
           <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
             <span className="text-muted">
-              {t("Allocated to goals")}
+              {t("Allocated to goals from savings")}
             </span>
 
             <span className="font-bold text-primary">
-              {formatCurrency(totalAllocation)}
+              {formatCurrency(totalFunding.savings)}
               {' / '}
               {formatCurrency(affordableSavings)}
             </span>
@@ -1226,10 +1288,10 @@ export default function GoalsPage() {
                   affordableSavings > 0
                     ? Math.min(
                         100,
-                        totalAllocation /
+                        totalFunding.savings /
                           affordableSavings * 100
                       )
-                    : totalAllocation > 0
+                    : totalFunding.savings > 0
                       ? 100
                       : 0
                 }%`,
@@ -1259,6 +1321,14 @@ export default function GoalsPage() {
             </p>
           </div>
 
+          {totalFunding.buffer > 0 && <div className="mt-4 text-sm text-muted">
+            {t("Goals use {{used}} from the cash buffer. Cash buffer left: {{left}}.", {
+              used: formatCurrency(totalFunding.buffer), left: formatCurrency(Math.max(0, bufferLeft)),
+            })}
+          </div>}
+          {bufferLeft < 0 && <p className="mt-2 text-sm text-danger">
+            {t("Goals exceed your available cash buffer by {{amount}}.", { amount: formatCurrency(-bufferLeft) })}
+          </p>}
           {availableAllocation < 0 && (
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-danger/10 p-3 text-xs text-danger">
               <AlertTriangle size={18} />
